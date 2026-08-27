@@ -49,3 +49,8 @@ lerna-debug.log*
 
 # Claude Code
 .claude/
+
+# Graphify (regenerable knowledge-graph build output + local venv)
+graphify-out/
+.graphify-venv/
+.graphify/

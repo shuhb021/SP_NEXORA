@@ -42,12 +42,41 @@ export function ConfidenceBadge({ confidence }) {
   );
 }
 
-export function DeadlineBadge({ date }) {
+export function daysUntil(date) {
+  if (!date) return null;
+  const target = new Date(date + "T00:00:00");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / (1000 * 60 * 60 * 24));
+}
+
+export function isUrgentDeadline(date) {
+  const days = daysUntil(date);
+  return days !== null && days <= 7;
+}
+
+export function DeadlineBadge({ date, compact = false, resolved = false }) {
   const formatted = new Date(date + "T00:00:00").toLocaleDateString("en-US", {
-    month: "long",
+    month: compact ? "short" : "long",
     day: "numeric",
     year: "numeric",
   });
+  const urgent = !resolved && isUrgentDeadline(date);
+
+  if (compact) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
+          urgent
+            ? "border-red-200 bg-red-50 text-red-700"
+            : "border-ink-200 bg-ink-50 text-ink-600"
+        }`}
+      >
+        {formatted}
+      </span>
+    );
+  }
+
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
       Deadline: {formatted}

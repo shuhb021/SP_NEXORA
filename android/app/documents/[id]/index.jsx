@@ -1,8 +1,8 @@
-import { useState, useMemo } from "react";
-import { View, Text, ScrollView, StyleSheet, Pressable } from "react-native";
+import { useState, useMemo, useEffect } from "react";
+import { View, Text, ScrollView, StyleSheet, Pressable, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { getDocument } from "../../../src/data/mockDocuments";
+import { getDocument } from "../../../src/api/client";
 import { Button } from "../../../src/components/Button";
 import { ConfidenceBadge, DeadlineBadge } from "../../../src/components/Badge";
 import { AgentChat } from "../../../src/components/AgentChat";
@@ -10,12 +10,35 @@ import { colors, radius } from "../../../src/theme/colors";
 
 export default function DocumentReviewScreen() {
   const { id } = useLocalSearchParams();
-  const doc = getDocument(id);
   const router = useRouter();
+  const [doc, setDoc] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeClaimIndex, setActiveClaimIndex] = useState(0);
   const [verifiedClaimIds, setVerifiedClaimIds] = useState(new Set());
 
-  const claim = doc?.claims[activeClaimIndex];
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    setActiveClaimIndex(0);
+    setVerifiedClaimIds(new Set());
+    getDocument(id)
+      .then((data) => {
+        if (!cancelled) setDoc(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "Failed to load document.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const claim = doc?.claims?.[activeClaimIndex];
   const isVerified = claim && verifiedClaimIds.has(claim.id);
 
   const handleVerify = () => {
@@ -35,13 +58,32 @@ export default function DocumentReviewScreen() {
     ];
   }, [doc, claim, isVerified]);
 
+  if (isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator color={colors.teal600} />
+        <Text style={styles.emptyText}>Loading…</Text>
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.centerContainer}>
+        <Text style={[styles.emptyText, { color: colors.red700 }]}>{error}</Text>
+      </View>
+    );
+  }
+
   if (!doc) {
     return (
-      <View style={styles.container}>
+      <View style={styles.centerContainer}>
         <Text style={styles.emptyText}>Document not found.</Text>
       </View>
     );
   }
+
+  const hasClaims = doc.claims && doc.claims.length > 0;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, gap: 16 }}>
@@ -52,80 +94,84 @@ export default function DocumentReviewScreen() {
       {doc.deadline && <DeadlineBadge date={doc.deadline} />}
 
       {/* AI summary card */}
-      <View style={styles.card}>
-        <View style={styles.cardHeaderRow}>
-          <Text style={styles.cardHeader}>Plain-English summary</Text>
-          <Text style={styles.claimCounter}>
-            Claim {activeClaimIndex + 1} of {doc.claims.length}
-          </Text>
-        </View>
-
-        <Text style={styles.claimStatement}>{claim.statement}</Text>
-
-        <View style={{ marginTop: 12, marginBottom: 16 }}>
-          <ConfidenceBadge confidence={claim.confidence} />
-        </View>
-
-        <Button
-          variant={isVerified ? "secondary" : "primary"}
-          onPress={handleVerify}
-          disabled={isVerified}
-        >
-          <Ionicons
-            name={isVerified ? "checkmark" : "search"}
-            size={16}
-            color={isVerified ? colors.ink800 : colors.white}
-          />
-          {isVerified ? "Verified against document" : "Verify against the document"}
-        </Button>
-
-        {isVerified && (
-          <View style={styles.citationTag}>
-            <Text style={styles.citationTagText}>
-              Paragraph {claim.sourceParagraph}, line {claim.sourceLine}
+      {hasClaims && (
+        <View style={styles.card}>
+          <View style={styles.cardHeaderRow}>
+            <Text style={styles.cardHeader}>Plain-English summary</Text>
+            <Text style={styles.claimCounter}>
+              Claim {activeClaimIndex + 1} of {doc.claims.length}
             </Text>
           </View>
-        )}
 
-        <View style={styles.claimNav}>
-          <Pressable
-            disabled={activeClaimIndex === 0}
-            onPress={() => setActiveClaimIndex((i) => Math.max(0, i - 1))}
-            style={{ opacity: activeClaimIndex === 0 ? 0.3 : 1, flexDirection: "row", alignItems: "center", gap: 4 }}
+          <Text style={styles.claimStatement}>{claim.statement}</Text>
+
+          <View style={{ marginTop: 12, marginBottom: 16 }}>
+            <ConfidenceBadge confidence={claim.confidence} />
+          </View>
+
+          <Button
+            variant={isVerified ? "secondary" : "primary"}
+            onPress={handleVerify}
+            disabled={isVerified}
           >
-            <Ionicons name="chevron-back" size={16} color={colors.ink700} />
-            <Text style={styles.navText}>Previous</Text>
-          </Pressable>
-          <Pressable
-            disabled={activeClaimIndex === doc.claims.length - 1}
-            onPress={() => setActiveClaimIndex((i) => Math.min(doc.claims.length - 1, i + 1))}
-            style={{ opacity: activeClaimIndex === doc.claims.length - 1 ? 0.3 : 1, flexDirection: "row", alignItems: "center", gap: 4 }}
-          >
-            <Text style={styles.navText}>Next claim</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.ink700} />
-          </Pressable>
+            <Ionicons
+              name={isVerified ? "checkmark" : "search"}
+              size={16}
+              color={isVerified ? colors.ink800 : colors.white}
+            />
+            {isVerified ? "Verified against document" : "Verify against the document"}
+          </Button>
+
+          {isVerified && (
+            <View style={styles.citationTag}>
+              <Text style={styles.citationTagText}>
+                Paragraph {claim.sourceParagraph}, line {claim.sourceLine}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.claimNav}>
+            <Pressable
+              disabled={activeClaimIndex === 0}
+              onPress={() => setActiveClaimIndex((i) => Math.max(0, i - 1))}
+              style={{ opacity: activeClaimIndex === 0 ? 0.3 : 1, flexDirection: "row", alignItems: "center", gap: 4 }}
+            >
+              <Ionicons name="chevron-back" size={16} color={colors.ink700} />
+              <Text style={styles.navText}>Previous</Text>
+            </Pressable>
+            <Pressable
+              disabled={activeClaimIndex === doc.claims.length - 1}
+              onPress={() => setActiveClaimIndex((i) => Math.min(doc.claims.length - 1, i + 1))}
+              style={{ opacity: activeClaimIndex === doc.claims.length - 1 ? 0.3 : 1, flexDirection: "row", alignItems: "center", gap: 4 }}
+            >
+              <Text style={styles.navText}>Next claim</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.ink700} />
+            </Pressable>
+          </View>
         </View>
-      </View>
+      )}
 
       {/* Original document card */}
-      <View style={styles.card}>
-        <Text style={styles.cardHeader}>
-          Original document · {doc.pages} page{doc.pages > 1 ? "s" : ""}
-        </Text>
-        <ScrollView style={styles.docScroll} nestedScrollEnabled>
-          <Text style={styles.docText}>
-            {textParts.map((part, i) =>
-              part.highlighted ? (
-                <Text key={i} style={styles.highlight}>
-                  {part.text}
-                </Text>
-              ) : (
-                <Text key={i}>{part.text}</Text>
-              )
-            )}
+      {doc.extractedText && (
+        <View style={styles.card}>
+          <Text style={styles.cardHeader}>
+            Original document{doc.pages ? ` · ${doc.pages} page${doc.pages > 1 ? "s" : ""}` : ""}
           </Text>
-        </ScrollView>
-      </View>
+          <ScrollView style={styles.docScroll} nestedScrollEnabled>
+            <Text style={styles.docText}>
+              {textParts.map((part, i) =>
+                part.highlighted ? (
+                  <Text key={i} style={styles.highlight}>
+                    {part.text}
+                  </Text>
+                ) : (
+                  <Text key={i}>{part.text}</Text>
+                )
+              )}
+            </Text>
+          </ScrollView>
+        </View>
+      )}
 
       <AgentChat doc={doc} />
 
@@ -138,6 +184,7 @@ export default function DocumentReviewScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.paper },
+  centerContainer: { flex: 1, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.paper },
   emptyText: { padding: 24, color: colors.ink600 },
   eyebrow: { fontSize: 12, fontWeight: "600", color: colors.teal600, textTransform: "uppercase", letterSpacing: 0.5 },
   title: { fontSize: 20, fontWeight: "600", color: colors.ink900, marginTop: 2 },

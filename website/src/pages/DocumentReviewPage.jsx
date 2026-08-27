@@ -1,28 +1,43 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Search, Check } from "lucide-react";
-import { getDocument } from "../data/mockDocuments";
+import { getDocument } from "../api/client";
 import { Button } from "../components/Button";
 import { ConfidenceBadge, DeadlineBadge } from "../components/Badge";
 import { AgentChat } from "../components/AgentChat";
 
-function formatDate(date) {
-  return new Date(date + "T00:00:00").toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 export function DocumentReviewPage() {
   const { id } = useParams();
-  const doc = getDocument(id);
+  const [doc, setDoc] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [activeClaimIndex, setActiveClaimIndex] = useState(0);
   const [verifiedClaimIds, setVerifiedClaimIds] = useState(new Set());
 
-  const claim = doc?.claims[activeClaimIndex];
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    setActiveClaimIndex(0);
+    setVerifiedClaimIds(new Set());
+    getDocument(id)
+      .then((data) => {
+        if (!cancelled) setDoc(data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "Failed to load document.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const claim = doc?.claims?.[activeClaimIndex];
   const isVerified = claim && verifiedClaimIds.has(claim.id);
-  const deadlineClaim = doc?.claims.find((c) => /deadline|vacate|move out/i.test(c.statement));
+  const deadlineClaim = doc?.claims?.find((c) => /deadline|vacate|move out/i.test(c.statement));
 
   const handleVerify = () => {
     if (!claim) return;
@@ -40,6 +55,18 @@ export function DocumentReviewPage() {
       { text: doc.extractedText.slice(idx + claim.sourceText.length), highlighted: false },
     ];
   }, [doc, claim, isVerified]);
+
+  if (isLoading) {
+    return <div className="text-center text-ink-600">Loading…</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="text-center text-red-700">
+        {error} <Link to="/documents" className="text-teal-700 underline">Back to history</Link>
+      </div>
+    );
+  }
 
   if (!doc) {
     return (
@@ -61,7 +88,7 @@ export function DocumentReviewPage() {
           <p className="text-sm font-medium uppercase tracking-wide text-teal-600">{doc.type}</p>
           <h1 className="mt-1 text-2xl font-semibold text-ink-900">{doc.title}</h1>
         </div>
-        {deadlineClaim && <DeadlineBadge date="2026-10-15" />}
+        {deadlineClaim && doc.deadline && <DeadlineBadge date={doc.deadline} />}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -77,18 +104,18 @@ export function DocumentReviewPage() {
           </div>
 
           <div className="min-h-[140px]">
-            <p className="font-serif text-xl leading-relaxed text-ink-900">{claim.statement}</p>
+            <p className="font-serif text-xl leading-relaxed text-ink-900">{claim?.statement}</p>
           </div>
 
           <div className="mt-5 flex items-center gap-2">
-            <ConfidenceBadge confidence={claim.confidence} />
+            {claim && <ConfidenceBadge confidence={claim.confidence} />}
           </div>
 
           <div className="mt-6 flex items-center gap-3">
             <Button
               variant={isVerified ? "secondary" : "primary"}
               onClick={handleVerify}
-              disabled={isVerified}
+              disabled={isVerified || !claim}
             >
               {isVerified ? (
                 <>
@@ -107,7 +134,9 @@ export function DocumentReviewPage() {
               isVerified ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
           >
-            Paragraph {claim.sourceParagraph}, line {claim.sourceLine}
+            {claim && (
+              <>Paragraph {claim.sourceParagraph}, line {claim.sourceLine}</>
+            )}
           </div>
 
           <div className="mt-8 flex items-center justify-between border-t border-ink-100 pt-5">

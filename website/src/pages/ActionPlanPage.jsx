@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ChevronLeft, Check } from "lucide-react";
-import { getDocument } from "../data/mockDocuments";
+import { ChevronLeft, Check, Download } from "lucide-react";
+import { getDocument, updateActionPlan } from "../api/client";
 import { Button } from "../components/Button";
+import { exportActionPlanPdf } from "../lib/exportActionPlanPdf";
 
 function formatDate(date) {
+  if (!date) return "no due date";
   return new Date(date + "T00:00:00").toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -14,9 +16,47 @@ function formatDate(date) {
 
 export function ActionPlanPage() {
   const { id } = useParams();
-  const doc = getDocument(id);
-  const [steps, setSteps] = useState(doc?.actionPlan ?? []);
+  const [doc, setDoc] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [steps, setSteps] = useState([]);
   const [confirmingIndex, setConfirmingIndex] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+    getDocument(id)
+      .then((data) => {
+        if (!cancelled) {
+          setDoc(data);
+          setSteps(data.actionPlan ?? []);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || "Failed to load document.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (isLoading) {
+    return <div className="text-center text-ink-600">Loading…</div>;
+  }
+
+  if (error) {
+    return (
+      <div className="text-center text-red-700">
+        {error} <Link to="/documents" className="text-teal-700 underline">Back to history</Link>
+      </div>
+    );
+  }
 
   if (!doc) {
     return (
@@ -28,6 +68,15 @@ export function ActionPlanPage() {
 
   const completedCount = steps.filter((s) => s.done).length;
 
+  const handleExport = () => {
+    setIsExporting(true);
+    try {
+      exportActionPlanPdf(doc, steps);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const requestToggle = (index) => {
     if (steps[index].done) {
       toggleStep(index);
@@ -36,11 +85,20 @@ export function ActionPlanPage() {
     setConfirmingIndex(index);
   };
 
-  const toggleStep = (index) => {
-    setSteps((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, done: !s.done } : s))
-    );
+  const toggleStep = async (index) => {
+    const nextSteps = steps.map((s, i) => (i === index ? { ...s, done: !s.done } : s));
+    setSteps(nextSteps);
     setConfirmingIndex(null);
+    setIsSaving(true);
+    try {
+      const updated = await updateActionPlan(doc.id, nextSteps);
+      setSteps(updated.actionPlan ?? nextSteps);
+    } catch {
+      // Revert on failure
+      setSteps(steps);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -53,13 +111,19 @@ export function ActionPlanPage() {
         Back to document
       </Link>
 
-      <div className="mb-8">
-        <p className="text-sm font-medium uppercase tracking-wide text-teal-600">{doc.type}</p>
-        <h1 className="mt-1 text-2xl font-semibold text-ink-900">Action plan</h1>
-        <p className="mt-2 text-ink-600">
-          {completedCount} of {steps.length} steps completed. Each step needs your confirmation
-          before it's marked done — nothing is submitted automatically.
-        </p>
+      <div className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-medium uppercase tracking-wide text-teal-600">{doc.type}</p>
+          <h1 className="mt-1 text-2xl font-semibold text-ink-900">Action plan</h1>
+          <p className="mt-2 text-ink-600">
+            {completedCount} of {steps.length} steps completed. Each step needs your confirmation
+            before it's marked done — nothing is submitted automatically.
+            {isSaving && <span className="ml-2 text-xs text-ink-400">Saving…</span>}
+          </p>
+        </div>
+        <Button variant="outline" className="shrink-0" onClick={handleExport} disabled={isExporting || steps.length === 0}>
+          <Download size={16} /> Export PDF
+        </Button>
       </div>
 
       <ul className="space-y-3">

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, MessageCircleQuestion, Clock, ListChecks, BookOpen } from "lucide-react";
-import { routeQuestion } from "../agents/agentEngine";
+import { Send, MessageCircleQuestion, Clock, ListChecks, BookOpen, Loader2 } from "lucide-react";
+import { askAgent } from "../api/client";
 
 const agentMeta = {
   explainer: { icon: BookOpen, color: "text-teal-600 bg-teal-50" },
@@ -22,27 +22,44 @@ export function AgentChat({ doc }) {
     },
   ]);
   const [input, setInput] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
   const scrollRef = useRef(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
-  const ask = (question) => {
-    if (!question.trim()) return;
-    const result = routeQuestion(doc, question);
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", text: question },
-      {
-        role: "agent",
-        agentId: result.agent.id,
-        agentName: result.agent.name,
-        text: result.text,
-        citation: result.citation,
-      },
-    ]);
+  const ask = async (question) => {
+    if (!question.trim() || isAsking) return;
     setInput("");
+    setMessages((prev) => [...prev, { role: "user", text: question }]);
+    setIsAsking(true);
+    try {
+      const result = await askAgent(doc.id, question);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "agent",
+          agentId: result.agentId,
+          agentName: result.agentName,
+          text: result.text,
+          citation: result.citation,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "agent",
+          agentId: "explainer",
+          agentName: "Explainer agent",
+          text: err.message || "Something went wrong answering that question. Please try again.",
+          citation: null,
+        },
+      ]);
+    } finally {
+      setIsAsking(false);
+    }
   };
 
   return (
@@ -91,6 +108,17 @@ export function AgentChat({ doc }) {
             </div>
           );
         })}
+        {isAsking && (
+          <div className="flex flex-col items-start gap-1.5">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-medium text-ink-600">
+              <Loader2 size={12} className="animate-spin" />
+              Thinking…
+            </div>
+            <p className="max-w-[90%] rounded-card bg-ink-50 px-4 py-2.5 text-sm text-ink-400">
+              Looking through the document…
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
@@ -98,7 +126,8 @@ export function AgentChat({ doc }) {
           <button
             key={q}
             onClick={() => ask(q)}
-            className="rounded-full border border-ink-200 px-3 py-1 text-xs text-ink-600 hover:border-teal-400 hover:text-teal-700"
+            disabled={isAsking}
+            className="rounded-full border border-ink-200 px-3 py-1 text-xs text-ink-600 hover:border-teal-400 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {q}
           </button>
@@ -116,12 +145,14 @@ export function AgentChat({ doc }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Type a question about this document…"
-          className="flex-1 rounded-card border border-ink-300 px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-teal-500 focus:outline-none"
+          disabled={isAsking}
+          className="flex-1 rounded-card border border-ink-300 px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-teal-500 focus:outline-none disabled:opacity-60"
         />
         <button
           type="submit"
           aria-label="Send question"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card bg-teal-600 text-white hover:bg-teal-700"
+          disabled={isAsking}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-card bg-teal-600 text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send size={16} />
         </button>

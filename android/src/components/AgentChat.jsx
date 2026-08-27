@@ -1,8 +1,8 @@
 import { useState, useRef } from "react";
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from "react-native";
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "../theme/colors";
-import { routeQuestion } from "../agents/agentEngine";
+import { askAgent } from "../api/client";
 
 const agentMeta = {
   explainer: { icon: "book-outline", color: colors.teal700, bg: colors.teal50 },
@@ -24,24 +24,46 @@ export function AgentChat({ doc }) {
     },
   ]);
   const [input, setInput] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
   const scrollRef = useRef(null);
 
-  const ask = (question) => {
-    if (!question.trim()) return;
-    const result = routeQuestion(doc, question);
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", text: question },
-      {
-        role: "agent",
-        agentId: result.agent.id,
-        agentName: result.agent.name,
-        text: result.text,
-        citation: result.citation,
-      },
-    ]);
-    setInput("");
+  const scrollToEnd = () => {
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  };
+
+  const ask = async (question) => {
+    if (!question.trim() || isAsking) return;
+    setInput("");
+    setMessages((prev) => [...prev, { role: "user", text: question }]);
+    scrollToEnd();
+    setIsAsking(true);
+    try {
+      const result = await askAgent(doc.id, question);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "agent",
+          agentId: result.agentId,
+          agentName: result.agentName,
+          text: result.text,
+          citation: result.citation,
+        },
+      ]);
+    } catch (err) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "agent",
+          agentId: "explainer",
+          agentName: "Explainer agent",
+          text: err.message || "Something went wrong answering that question. Please try again.",
+          citation: null,
+        },
+      ]);
+    } finally {
+      setIsAsking(false);
+      scrollToEnd();
+    }
   };
 
   return (
@@ -84,11 +106,20 @@ export function AgentChat({ doc }) {
             </View>
           );
         })}
+        {isAsking && (
+          <View style={styles.agentGroup}>
+            <View style={[styles.agentTag, { backgroundColor: colors.ink100 }]}>
+              <ActivityIndicator size="small" color={colors.ink600} />
+              <Text style={[styles.agentTagText, { color: colors.ink600 }]}>Thinking…</Text>
+            </View>
+            <Text style={styles.agentBubble}>Looking through the document…</Text>
+          </View>
+        )}
       </ScrollView>
 
       <View style={styles.chips}>
         {suggestedQuestions.map((q) => (
-          <Pressable key={q} onPress={() => ask(q)} style={styles.chip}>
+          <Pressable key={q} onPress={() => ask(q)} disabled={isAsking} style={[styles.chip, isAsking && { opacity: 0.5 }]}>
             <Text style={styles.chipText}>{q}</Text>
           </Pressable>
         ))}
@@ -103,8 +134,9 @@ export function AgentChat({ doc }) {
           style={styles.input}
           onSubmitEditing={() => ask(input)}
           returnKeyType="send"
+          editable={!isAsking}
         />
-        <Pressable onPress={() => ask(input)} style={styles.sendButton}>
+        <Pressable onPress={() => ask(input)} disabled={isAsking} style={[styles.sendButton, isAsking && { opacity: 0.5 }]}>
           <Ionicons name="send" size={16} color={colors.white} />
         </Pressable>
       </View>

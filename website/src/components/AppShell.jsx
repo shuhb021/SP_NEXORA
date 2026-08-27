@@ -1,13 +1,23 @@
-import { NavLink } from "react-router-dom";
-import { FileText, Upload, History, Info } from "lucide-react";
+import { NavLink, useNavigate } from "react-router-dom";
+import { FileText, Upload, History, LayoutDashboard, User, LogOut } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
 
 const navItems = [
-  { to: "/", label: "Upload", icon: Upload, end: true },
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/upload", label: "Upload", icon: Upload },
   { to: "/documents", label: "History", icon: History },
-  { to: "/scope", label: "Scope", icon: Info },
+  { to: "/profile", label: "Profile", icon: User },
 ];
 
 export function AppShell({ children }) {
+  const { user, token, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
   return (
     <div className="min-h-screen bg-paper">
       <header className="border-b border-ink-200 bg-paper">
@@ -19,23 +29,35 @@ export function AppShell({ children }) {
             <span className="text-base font-semibold text-ink-900">Life admin navigator</span>
           </NavLink>
           <nav className="flex items-center gap-1">
-            {navItems.map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  `flex items-center gap-2 rounded-card px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-teal-50 text-teal-700"
-                      : "text-ink-600 hover:bg-ink-100 hover:text-ink-900"
-                  }`
-                }
+            {token &&
+              navItems.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 rounded-card px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "bg-teal-50 text-teal-700"
+                        : "text-ink-600 hover:bg-ink-100 hover:text-ink-900"
+                    }`
+                  }
+                >
+                  <Icon size={16} />
+                  {label}
+                </NavLink>
+              ))}
+            {token && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="ml-2 flex items-center gap-2 rounded-card border border-ink-200 px-3 py-2 text-sm font-medium text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900"
+                title={user?.email ? `Log out (${user.email})` : "Log out"}
               >
-                <Icon size={16} />
-                {label}
-              </NavLink>
-            ))}
+                <LogOut size={16} />
+                Log out
+              </button>
+            )}
           </nav>
         </div>
       </header>

@@ -31,12 +31,44 @@ export function ConfidenceBadge({ confidence }) {
   );
 }
 
-export function DeadlineBadge({ date }) {
+export function daysUntil(date) {
+  if (!date) return null;
+  const target = new Date(date + "T00:00:00");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / (1000 * 60 * 60 * 24));
+}
+
+export function isUrgentDeadline(date) {
+  const days = daysUntil(date);
+  return days !== null && days <= 7;
+}
+
+export function DeadlineBadge({ date, compact = false }) {
   const formatted = new Date(date + "T00:00:00").toLocaleDateString("en-US", {
-    month: "long",
+    month: compact ? "short" : "long",
     day: "numeric",
     year: "numeric",
   });
+  const urgent = isUrgentDeadline(date);
+
+  if (compact) {
+    return (
+      <View
+        style={[
+          styles.pill,
+          urgent
+            ? { backgroundColor: colors.red50, borderColor: colors.red200 }
+            : { backgroundColor: colors.ink50, borderColor: colors.ink200 },
+        ]}
+      >
+        <Text style={[styles.pillText, { color: urgent ? colors.red700 : colors.ink600, fontWeight: "600" }]}>
+          {formatted}
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.pill, { backgroundColor: colors.red50, borderColor: colors.red200 }]}>
       <Text style={[styles.pillText, { color: colors.red700, fontWeight: "700" }]}>
