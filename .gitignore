@@ -7,10 +7,10 @@ dist-ssr/
 web-build/
 
 # Expo
-android/.expo/
-android/expo-env.d.ts
-android/ios/
-android/android/
+frontend/android/.expo/
+frontend/android/expo-env.d.ts
+frontend/android/ios/
+frontend/android/android/
 
 # Native build artifacts (if ever generated via expo prebuild)
 *.jks
