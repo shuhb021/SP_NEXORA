@@ -6,10 +6,10 @@ AI claim traceable back to the exact sentence in the source document.
 
 ```
 AI_Life_Navigator/
+├── android/            Expo + React Native mobile app (iOS + Android via Expo Go)
 ├── backend/            Express + MongoDB API — auth, document storage, Gemini OCR/agents
 └── frontend/
-    ├── website/        React + Vite + Tailwind CSS web app
-    └── android/        Expo + React Native mobile app (iOS + Android via Expo Go)
+    └── website/        React + Vite + Tailwind CSS web app
 ```
 
 ## backend/
@@ -37,10 +37,10 @@ npm run dev
 React Router SPA: landing page, auth, dashboard, document review with click-to-verify citations,
 action plan with PDF export, profile/account settings.
 
-## frontend/android/
+## android/
 
 ```bash
-cd frontend/android
+cd android
 npm install
 cp .env.example .env    # EXPO_PUBLIC_API_URL — must be your machine's LAN IP for a physical device,
                          # not localhost (see the comments in .env.example)
@@ -67,14 +67,14 @@ local rule-based version of the same routing logic, so the feature never dead-en
 
 ## Knowledge graphs (Graphify)
 
-Each of `backend/`, `frontend/website/`, and `frontend/android/` has its own independent,
-regenerable code knowledge graph in a `graphify-out/` subfolder (gitignored). Regenerate one
-after making changes in that folder:
+Each of `android/`, `backend/`, and `frontend/website/` has its own independent, regenerable
+code knowledge graph in a `graphify-out/` subfolder (gitignored). Regenerate one after making
+changes in that folder:
 
 ```bash
-cd backend           && ../.graphify-venv/bin/graphify update .
-cd frontend/website   && ../../.graphify-venv/bin/graphify update .
-cd frontend/android   && ../../.graphify-venv/bin/graphify update .
+cd android            && ../.graphify-venv/bin/graphify update .
+cd backend             && ../.graphify-venv/bin/graphify update .
+cd frontend/website    && ../../.graphify-venv/bin/graphify update .
 ```
 
 The `graphify` tool itself lives in one shared `.graphify-venv/` at the repo root (like having
