@@ -9,7 +9,6 @@ export function UploadPage() {
   const [file, setFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState(null);
-  const [pendingMessage, setPendingMessage] = useState(null);
   const navigate = useNavigate();
 
   const handleDrop = useCallback((e) => {
@@ -19,7 +18,6 @@ export function UploadPage() {
     if (dropped) {
       setFile(dropped);
       setError(null);
-      setPendingMessage(null);
     }
   }, []);
 
@@ -28,7 +26,6 @@ export function UploadPage() {
     if (selected) {
       setFile(selected);
       setError(null);
-      setPendingMessage(null);
     }
   };
 
@@ -36,13 +33,11 @@ export function UploadPage() {
     if (!file) return;
     setIsUploading(true);
     setError(null);
-    setPendingMessage(null);
     try {
       const result = await uploadDocument(file);
-      if (result?.pending) {
-        setPendingMessage(result.message);
-        return;
-      }
+      // The document always gets created now — if analysis failed (or isn't
+      // configured on this server), that shows up as a real "failed" state on
+      // the document itself rather than blocking navigation here.
       navigate(`/documents/${result.id}`);
     } catch (err) {
       setError(err.message || "Something went wrong while uploading. Please try again.");
@@ -109,16 +104,6 @@ export function UploadPage() {
       {error && (
         <div className="mt-4 rounded-card border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700">
           {error}
-        </div>
-      )}
-
-      {pendingMessage && (
-        <div className="mt-4 rounded-card border border-teal-200 bg-teal-50 px-4 py-3 text-center text-sm text-teal-800">
-          {pendingMessage}{" "}
-          <Link to="/documents" className="font-medium underline underline-offset-2">
-            Browse your documents
-          </Link>{" "}
-          instead.
         </div>
       )}
 

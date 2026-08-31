@@ -128,6 +128,7 @@ async function seedSampleDocuments(userId) {
     title: doc.title,
     type: doc.type,
     status: doc.status,
+    processingState: "ready",
     deadline: doc.deadline,
     pages: doc.pages,
     extractedText: doc.extractedText,

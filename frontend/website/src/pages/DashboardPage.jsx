@@ -137,26 +137,31 @@ export function DashboardPage() {
               <li key={doc.id}>
                 <Link
                   to={`/documents/${doc.id}`}
-                  className={`flex items-center gap-4 px-5 py-4 transition-colors hover:bg-ink-50 ${
+                  className={`flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-ink-50 sm:flex-row sm:items-center sm:gap-4 ${
                     urgent ? "bg-red-50/40" : ""
                   }`}
                 >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-teal-50 text-teal-600">
-                    <FileText size={18} />
+                  <div className="flex items-center gap-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-teal-50 text-teal-600">
+                      <FileText size={18} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className={`font-medium ${urgent ? "text-red-900" : "text-ink-900"}`}>
+                        {doc.title}
+                      </p>
+                      <p className="text-sm text-ink-500">
+                        {doc.type} · Uploaded {formatDate(doc.createdAt)}
+                      </p>
+                    </div>
+                    <ChevronRight size={18} className="shrink-0 text-ink-400 sm:hidden" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className={`truncate font-medium ${urgent ? "text-red-900" : "text-ink-900"}`}>
-                      {doc.title}
-                    </p>
-                    <p className="text-sm text-ink-500">
-                      {doc.type} · Uploaded {formatDate(doc.createdAt)}
-                    </p>
+                  <div className="flex flex-wrap items-center gap-2 pl-14 sm:shrink-0 sm:flex-nowrap sm:pl-0">
+                    {doc.deadline && (
+                      <DeadlineBadge date={doc.deadline} compact resolved={doc.status === "resolved"} />
+                    )}
+                    <StatusBadge status={doc.status} processingState={doc.processingState} />
+                    <ChevronRight size={18} className="hidden shrink-0 text-ink-400 sm:block" />
                   </div>
-                  {doc.deadline && (
-                    <DeadlineBadge date={doc.deadline} compact resolved={doc.status === "resolved"} />
-                  )}
-                  <StatusBadge status={doc.status} />
-                  <ChevronRight size={18} className="shrink-0 text-ink-400" />
                 </Link>
               </li>
             );

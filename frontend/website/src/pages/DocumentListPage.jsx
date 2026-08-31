@@ -172,7 +172,7 @@ export function DocumentListPage() {
 
                 {renamingId !== doc.id && (
                   <>
-                    <StatusBadge status={doc.status} />
+                    <StatusBadge status={doc.status} processingState={doc.processingState} />
                     <button
                       type="button"
                       aria-label="Rename document"

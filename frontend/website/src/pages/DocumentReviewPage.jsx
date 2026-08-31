@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Search, Check } from "lucide-react";
-import { getDocument } from "../api/client";
+import { ChevronLeft, ChevronRight, Search, Check, Loader2, AlertTriangle, RotateCw } from "lucide-react";
+import { getDocument, retryDocument } from "../api/client";
 import { Button } from "../components/Button";
 import { ConfidenceBadge, DeadlineBadge } from "../components/Badge";
 import { AgentChat } from "../components/AgentChat";
@@ -13,6 +13,7 @@ export function DocumentReviewPage() {
   const [error, setError] = useState(null);
   const [activeClaimIndex, setActiveClaimIndex] = useState(0);
   const [verifiedClaimIds, setVerifiedClaimIds] = useState(new Set());
+  const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,6 +35,18 @@ export function DocumentReviewPage() {
       cancelled = true;
     };
   }, [id]);
+
+  const handleRetry = async () => {
+    setIsRetrying(true);
+    try {
+      const updated = await retryDocument(id);
+      setDoc(updated);
+    } catch (err) {
+      setError(err.message || "Retry failed. Please try again.");
+    } finally {
+      setIsRetrying(false);
+    }
+  };
 
   const claim = doc?.claims?.[activeClaimIndex];
   const isVerified = claim && verifiedClaimIds.has(claim.id);
@@ -72,6 +85,46 @@ export function DocumentReviewPage() {
     return (
       <div className="text-center text-ink-600">
         Document not found. <Link to="/documents" className="text-teal-700 underline">Back to history</Link>
+      </div>
+    );
+  }
+
+  if (doc.processingState === "processing" || doc.processingState === "pending") {
+    return (
+      <div className="mx-auto max-w-lg py-16 text-center">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 text-teal-600">
+          <Loader2 size={26} className="animate-spin" />
+        </div>
+        <h1 className="text-xl font-semibold text-ink-900">Reading your document…</h1>
+        <p className="mt-2 text-ink-600">
+          This usually takes a few seconds. You can leave this page — we'll keep working on it.
+        </p>
+        <Link to="/documents" className="mt-6 inline-block text-sm font-medium text-teal-700 underline underline-offset-2">
+          Back to history
+        </Link>
+      </div>
+    );
+  }
+
+  if (doc.processingState === "failed") {
+    return (
+      <div className="mx-auto max-w-lg py-16 text-center">
+        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-red-50 text-red-600">
+          <AlertTriangle size={26} />
+        </div>
+        <h1 className="text-xl font-semibold text-ink-900">We couldn't process this document</h1>
+        <p className="mt-2 text-ink-600">
+          {doc.processingError || "Something went wrong while reading this document."}
+        </p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <Button onClick={handleRetry} disabled={isRetrying}>
+            <RotateCw size={16} className={isRetrying ? "animate-spin" : ""} />
+            {isRetrying ? "Retrying…" : "Try again"}
+          </Button>
+          <Link to="/documents" className="text-sm font-medium text-ink-600 underline underline-offset-2 hover:text-ink-900">
+            Back to history
+          </Link>
+        </div>
       </div>
     );
   }

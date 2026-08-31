@@ -28,6 +28,16 @@ const documentSchema = new mongoose.Schema(
     title: { type: String, required: true },
     type: String,
     status: { type: String, enum: ["needs-review", "in-progress", "resolved"], default: "needs-review" },
+    // Distinct from `status` above, which describes action-plan progress once a
+    // document has real content. This tracks whether extraction itself succeeded,
+    // so a document that will never finish processing doesn't look identical to
+    // one that's still in flight.
+    processingState: {
+      type: String,
+      enum: ["pending", "processing", "ready", "failed"],
+      default: "pending",
+    },
+    processingError: { type: String, default: null },
     filePath: String,
     extractedText: String,
     deadline: { type: String, default: null },

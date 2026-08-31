@@ -105,6 +105,10 @@ export function deleteDocument(id) {
   return request(`/documents/${id}`, { method: "DELETE" });
 }
 
+export function retryDocument(id) {
+  return request(`/documents/${id}/retry`, { method: "POST" });
+}
+
 export function renameDocument(id, title) {
   return request(`/documents/${id}`, { method: "PATCH", body: { title } });
 }
@@ -119,6 +123,14 @@ export function updateMe({ name }) {
 
 export function changePassword({ currentPassword, newPassword }) {
   return request("/auth/change-password", { method: "POST", body: { currentPassword, newPassword } });
+}
+
+export function requestPasswordReset(email) {
+  return request("/auth/forgot-password", { method: "POST", body: { email }, auth: false });
+}
+
+export function resetPassword({ email, token, newPassword }) {
+  return request("/auth/reset-password", { method: "POST", body: { email, token, newPassword }, auth: false });
 }
 
 export function deleteMe() {

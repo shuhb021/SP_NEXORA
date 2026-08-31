@@ -50,8 +50,16 @@ export function AuthProvider({ children }) {
     setUser(nextUser);
   }, []);
 
+  // Used after a password reset, which returns a fresh token + user the same
+  // way login/signup do, but from a different endpoint.
+  const setSession = useCallback((nextToken, nextUser) => {
+    api.setToken(nextToken);
+    setTokenState(nextToken);
+    setUser(nextUser);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, token, login, signup, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, token, login, signup, logout, updateUser, setSession }}>
       {children}
     </AuthContext.Provider>
   );

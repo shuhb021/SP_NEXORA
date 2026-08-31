@@ -55,7 +55,7 @@ export function LoginPage() {
           />
         </label>
 
-        <label className="mb-6 block">
+        <label className="mb-2 block">
           <span className="mb-1.5 block text-sm font-medium text-ink-800">Password</span>
           <input
             type="password"
@@ -66,6 +66,12 @@ export function LoginPage() {
             placeholder="••••••••"
           />
         </label>
+
+        <div className="mb-6 text-right">
+          <Link to="/forgot-password" className="text-sm font-medium text-teal-700 underline underline-offset-2">
+            Forgot password?
+          </Link>
+        </div>
 
         <Button type="submit" disabled={isSubmitting} className="w-full">
           <LogIn size={16} />

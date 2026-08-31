@@ -33,6 +33,8 @@ function serializeDocument(doc) {
     title: doc.title,
     type: doc.type,
     status: doc.status,
+    processingState: doc.processingState ?? "ready",
+    processingError: doc.processingError ?? null,
     deadline: doc.deadline,
     pages: doc.pages,
     extractedText: doc.extractedText,
@@ -43,6 +45,37 @@ function serializeDocument(doc) {
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
+}
+
+async function runExtraction(doc, filePath, mimeType) {
+  doc.processingState = "processing";
+  doc.processingError = null;
+  await doc.save();
+
+  try {
+    const extracted = await gemini.extractDocument({ filePath, mimeType });
+
+    doc.title = extracted.title || doc.title;
+    doc.type = extracted.type || "Document";
+    doc.extractedText = extracted.extractedText || "";
+    doc.deadline = extracted.deadline || null;
+    doc.pages = extracted.pages || 1;
+    doc.claims = extracted.claims || [];
+    doc.glossary = extracted.glossary || [];
+    doc.consequences = extracted.consequences || {};
+    doc.actionPlan = extracted.actionPlan || [];
+    doc.processingState = "ready";
+    doc.processingError = null;
+    await doc.save();
+    return { ok: true };
+  } catch (err) {
+    console.error("Document extraction failed:", err.message);
+    doc.type = "Unprocessed document";
+    doc.processingState = "failed";
+    doc.processingError = "We couldn't read this document. It may be too complex, unclear, or in an unsupported format.";
+    await doc.save();
+    return { ok: false, error: err };
+  }
 }
 
 router.use(requireAuth);
@@ -63,48 +96,48 @@ router.post("/", upload.single("file"), async (req, res) => {
     return res.status(400).json({ error: "A PDF or image file is required" });
   }
 
-  const placeholder = await Document.create({
+  const doc = await Document.create({
     userId: req.userId,
     title: req.file.originalname,
     type: "Processing…",
     status: "needs-review",
     filePath: req.file.path,
+    processingState: "pending",
   });
 
-  try {
-    if (!gemini.isConfigured()) {
-      return res.status(202).json({
-        id: placeholder._id.toString(),
-        pending: true,
-        message:
-          "GEMINI_API_KEY isn't set on the server yet — document was saved but not analyzed. Add a key to backend/.env and re-upload, or use the sample documents.",
-      });
-    }
-
-    const extracted = await gemini.extractDocument({
-      filePath: req.file.path,
-      mimeType: req.file.mimetype,
-    });
-
-    placeholder.title = extracted.title || req.file.originalname;
-    placeholder.type = extracted.type || "Document";
-    placeholder.extractedText = extracted.extractedText || "";
-    placeholder.deadline = extracted.deadline || null;
-    placeholder.pages = extracted.pages || 1;
-    placeholder.claims = extracted.claims || [];
-    placeholder.glossary = extracted.glossary || [];
-    placeholder.consequences = extracted.consequences || {};
-    placeholder.actionPlan = extracted.actionPlan || [];
-    await placeholder.save();
-
-    res.status(201).json(serializeDocument(placeholder));
-  } catch (err) {
-    console.error("Document extraction failed:", err.message);
-    res.status(500).json({
-      error: "Failed to analyze document. It was saved, but extraction failed — try again.",
-      id: placeholder._id.toString(),
-    });
+  if (!gemini.isConfigured()) {
+    doc.type = "Unprocessed document";
+    doc.processingState = "failed";
+    doc.processingError =
+      "Document analysis isn't turned on for this server yet (no Gemini API key configured). Your file was saved, but nothing will process it automatically — try the sample documents instead, or ask whoever runs this server to add a key.";
+    await doc.save();
+    return res.status(201).json(serializeDocument(doc));
   }
+
+  await runExtraction(doc, req.file.path, req.file.mimetype);
+  res.status(201).json(serializeDocument(doc));
+});
+
+router.post("/:id/retry", async (req, res) => {
+  const doc = await Document.findOne({ _id: req.params.id, userId: req.userId }).catch(() => null);
+  if (!doc) return res.status(404).json({ error: "Document not found" });
+  if (!doc.filePath || !fs.existsSync(doc.filePath)) {
+    return res.status(400).json({ error: "The original file is no longer available to retry." });
+  }
+  if (!gemini.isConfigured()) {
+    doc.processingState = "failed";
+    doc.processingError = "Document analysis isn't turned on for this server yet (no Gemini API key configured).";
+    await doc.save();
+    return res.json(serializeDocument(doc));
+  }
+
+  const ext = path.extname(doc.filePath).toLowerCase();
+  const mimeType =
+    { ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" }[ext] ||
+    "application/pdf";
+
+  await runExtraction(doc, doc.filePath, mimeType);
+  res.json(serializeDocument(doc));
 });
 
 router.patch("/:id", async (req, res) => {

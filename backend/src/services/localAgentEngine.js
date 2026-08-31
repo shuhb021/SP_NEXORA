@@ -36,11 +36,11 @@ function localAskAgent(document, question) {
   const consequences = document.consequences ?? {};
   const actionPlan = document.actionPlan ?? [];
 
-  if (/deadline|due date|when|how (many|long)|late|miss|expire|time left|overdue/i.test(q)) {
+  if (/\b(deadline|due date|when|how (many|long)|late|miss|expire|time left|overdue)\b/i.test(q)) {
     if (!document.deadline) {
       return { agentId: "deadline", agentName: "Deadline agent", text: "This document doesn't have an action deadline.", citation: null };
     }
-    if (/miss|late|expire|overdue|if i (don't|do not)/i.test(q)) {
+    if (/\b(miss|late|expire|overdue)\b|if i (don't|do not)/i.test(q)) {
       return {
         agentId: "deadline",
         agentName: "Deadline agent",
@@ -58,8 +58,8 @@ function localAskAgent(document, question) {
     };
   }
 
-  if (/what (should|do|can) i do|next step|how do i|steps?|action|need to|should i/i.test(q)) {
-    if (/act|comply|complete|finish|resolve/i.test(q) && consequences.ifActed) {
+  if (/what (should|do|can) i do|next step|how do i|\b(steps?|action|should i)\b|need to/i.test(q)) {
+    if (/\b(act|comply|complete|finish|resolve)\b/i.test(q) && consequences.ifActed) {
       return { agentId: "action", agentName: "Action-planner agent", text: consequences.ifActed, citation: null };
     }
     const pending = actionPlan.filter((s) => !s.done);
@@ -83,10 +83,12 @@ function localAskAgent(document, question) {
       citation: { paragraph: claim.sourceParagraph, line: claim.sourceLine, sourceText: claim.sourceText },
     };
   }
+  // No confident match — say so instead of guessing. Returning an unrelated
+  // claim here would look like a real, cited answer to a different question.
   return {
     agentId: "explainer",
     agentName: "Explainer agent",
-    text: claims[0]?.statement ?? "I don't have enough information from this document to answer that.",
+    text: "I can't find anything in this document that answers that. Right now I can reliably help with what a specific term means, your deadline, and what to do next — try rephrasing around one of those, or ask again once full document analysis is available.",
     citation: null,
   };
 }

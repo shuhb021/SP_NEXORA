@@ -2,20 +2,29 @@ const statusStyles = {
   "needs-review": "bg-ink-100 text-ink-700 border-ink-200",
   "in-progress": "bg-teal-50 text-teal-700 border-teal-200",
   resolved: "bg-ink-50 text-ink-500 border-ink-200",
+  processing: "bg-teal-50 text-teal-700 border-teal-200",
+  failed: "bg-red-50 text-red-700 border-red-200",
 };
 
 const statusLabels = {
   "needs-review": "Needs review",
   "in-progress": "In progress",
   resolved: "Resolved",
+  processing: "Processing…",
+  failed: "Couldn't process",
 };
 
-export function StatusBadge({ status }) {
+export function StatusBadge({ status, processingState }) {
+  // A document stuck in processing or failed should say so plainly, rather
+  // than showing a normal-looking status for content that isn't reviewable.
+  let key = status;
+  if (processingState === "processing" || processingState === "pending") key = "processing";
+  else if (processingState === "failed") key = "failed";
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${statusStyles[status]}`}
+      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${statusStyles[key]}`}
     >
-      {statusLabels[status]}
+      {statusLabels[key]}
     </span>
   );
 }
