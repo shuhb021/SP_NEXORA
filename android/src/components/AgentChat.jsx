@@ -20,7 +20,7 @@ export function AgentChat({ doc }) {
   const [messages, setMessages] = useState([
     {
       role: "system",
-      text: "Ask a question about this document. Three specialized agents are ready — an explainer, a deadline checker, and an action planner — each one answers from this document only.",
+      text: "Ask a question about this document. NEXAURA specialized agents are ready to explain clauses, calculate deadlines, and produce action steps.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -69,8 +69,8 @@ export function AgentChat({ doc }) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.teal600} />
-        <Text style={styles.headerText}>Ask about this document</Text>
+        <Ionicons name="sparkles" size={18} color={colors.indigo600} />
+        <Text style={styles.headerText}>Ask NEXAURA Assistant</Text>
       </View>
 
       <ScrollView ref={scrollRef} style={styles.scroll} contentContainerStyle={{ gap: 12 }}>

@@ -1,81 +1,102 @@
-# AI Life Admin Navigator
+# NEXAURA — Beyond Information. Into Intelligence.
+### AI-POWERED DOCUMENT & LIFE INTELLIGENCE
 
-Turns a confusing life-admin document — an insurance denial, an eviction notice, a benefits
-letter — into a plain-English explanation, a deadline, and a checklist of next steps, with every
-AI claim traceable back to the exact sentence in the source document.
+**NEXAURA** is an intelligent document reasoning and life admin navigator that transforms complex, bureaucratic, or confusing documents (insurance denials, legal notices, tax assessments, contracts, summons, and tenancy agreements) into crystal-clear plain-English explanations, proactive deadline tracking, and actionable checklists — with every AI claim traceable directly back to verifiable source text.
+
+---
+
+## 🌟 Key Capabilities & Architecture
+
+- **Ares Particle Orb & Voice Assistant**: 60 FPS physics-animated cybernetic orb with reactive state colors (Idle Cyber-Cyan, Thinking Amber, Listening Emerald, Speaking Purple, Error Crimson), integrated Web Speech STT dictation & TTS reading.
+- **Modern Modular Dashboard**: Horizontal snap-carousel for indexed documents, 2x2 Quick Actions, Upcoming Deadlines radar with urgency scoring, and Recent AI Analyses.
+- **Native Android Experience (`android/`)**: React Native + Expo app with native Animated NexaOrb, dedicated interactive modal assistant sheet, deadline push notifications, and biometric-ready authentication.
+- **ORC Local Document Intelligence Core (`ORC/`)**: Local FastAPI daemon integrating Windows Native Media OCR, PyMuPDF, hierarchical clause parsing, technical feature mining, and Okapi BM25 + dense vector hybrid retrieval (RRF k=60) powered by local Ollama LLMs with Google Gemini Flash fallback.
+- **Zero-Hallucination Grounded Citations**: Every explanation, deadline, or requirement links directly to exact clauses, paragraphs, and pages in the original document.
+
+---
+
+## 📁 Repository Structure
 
 ```
-AI_Life_Navigator/
-├── android/            Expo + React Native mobile app (iOS + Android via Expo Go)
-├── backend/            Express + MongoDB API — auth, document storage, Gemini OCR/agents
-└── frontend/
-    └── website/        React + Vite + Tailwind CSS web app
+NEXAURA/
+├── android/             # Expo + React Native mobile application with native NexaOrb & assistant sheet
+├── backend/             # Express 5 + MongoDB API gateway — auth, storage, Gemini & ORC bridge
+├── frontend/
+│   └── website/         # React + Vite + Tailwind CSS SPA with Ares Orb & modular dashboard
+├── ORC/                 # Local Document Intelligence & Multi-Agent Daemon (FastAPI + Ollama)
+├── architecture_diagrams/ # 8 architectural diagrams in PNG, SVG, and Mermaid formats
+├── Dockerfile           # Production container configuration
+├── docker-compose.yml   # Multi-service container orchestration
+├── package.json         # Root scripts & unified task runner
+└── start.js             # Single-terminal concurrent full-stack launcher
 ```
 
-## backend/
+---
 
+## 🚀 Quick Start
+
+### Option 1: Unified Single-Terminal Runner (Recommended)
+
+Run backend, frontend, and ORC intelligence together with unified logging:
+
+```bash
+# 1. Install all dependencies
+npm run install:all
+
+# 2. Build production assets & start servers
+node start.js
+```
+
+### Option 2: Individual Service Startup
+
+#### 1. Backend (`backend/`)
 ```bash
 cd backend
 npm install
-cp .env.example .env   # fill in MONGODB_URI, JWT_SECRET, GEMINI_API_KEY
-node src/index.js
+cp .env.example .env   # configure MONGODB_URI, JWT_SECRET, GEMINI_API_KEY
+node src/index.js      # runs on http://localhost:4000
 ```
 
-Requires a running MongoDB instance (local via MongoDB Compass/`mongod`, or Atlas). Without a
-`GEMINI_API_KEY`, document uploads fall back to a local rule-based agent engine instead of real
-OCR/extraction — the app stays usable, just less capable.
-
-## frontend/website/
-
+#### 2. Frontend Web App (`frontend/website/`)
 ```bash
 cd frontend/website
 npm install
-cp .env.example .env    # VITE_API_URL, defaults to http://localhost:4000
-npm run dev
+npm run dev            # runs on http://localhost:5173
 ```
 
-React Router SPA: landing page, auth, dashboard, document review with click-to-verify citations,
-action plan with PDF export, profile/account settings.
-
-## android/
-
+#### 3. Android Mobile App (`android/`)
 ```bash
 cd android
 npm install
-cp .env.example .env    # EXPO_PUBLIC_API_URL — must be your machine's LAN IP for a physical device,
-                         # not localhost (see the comments in .env.example)
-npx expo start
+cp .env.example .env   # set EXPO_PUBLIC_API_URL to your LAN IP (e.g. http://192.168.1.5:4000)
+npx expo start         # scan QR code in Expo Go
 ```
 
-Scan the QR code with Expo Go, or press `i` / `a` for a simulator. Mirrors the website's screens
-and features in native components — Expo Router navigation, local push notifications for
-approaching deadlines.
+#### 4. Local ORC Intelligence Daemon (`ORC/`)
+```bash
+cd ORC
+python -m venv .venv
+.venv\Scripts\activate   # Windows
+pip install -r requirements.txt
+python run.py            # runs on http://127.0.0.1:8000
+```
 
-## Shared design
+---
 
-- **Teal** is the primary/trust color — deliberately not the generic SaaS blue.
-- **Red** is reserved strictly for deadline urgency — never decorative.
-- Serif for AI-generated explanations, sans/mono for raw document text and UI chrome.
-- Flat design, 12px card radius, no gradients or drop shadows.
+## 🐳 Docker Deployment
 
-## Multi-agent Q&A
-
-Both frontends talk to the same backend endpoint (`POST /documents/:id/ask`) which routes a
-question to one of three specialized agents — Explainer, Deadline, Action-planner — grounded in
-that document's own extracted data. If Gemini isn't configured, the backend falls back to a
-local rule-based version of the same routing logic, so the feature never dead-ends.
-
-## Knowledge graphs (Graphify)
-
-Each of `android/`, `backend/`, and `frontend/website/` has its own independent, regenerable
-code knowledge graph in a `graphify-out/` subfolder (gitignored). Regenerate one after making
-changes in that folder:
+To build and host NEXAURA with Docker:
 
 ```bash
-cd android            && ../.graphify-venv/bin/graphify update .
-cd backend             && ../.graphify-venv/bin/graphify update .
-cd frontend/website    && ../../.graphify-venv/bin/graphify update .
+docker-compose up --build
 ```
 
-The `graphify` tool itself lives in one shared `.graphify-venv/` at the repo root (like having
-`node` or `git` installed) — only its *output* per project is kept separate.
+Access the web interface at `http://localhost:4000`.
+
+---
+
+## 🔒 Security & Privacy
+
+- Document uploads are processed locally first via ORC; user uploaded PDFs are safely excluded from version control via `.gitignore`.
+- Authentication uses bcrypt password hashing (12 salt rounds), rate limiting (20 requests / 15 minutes on `/auth/*`), and secure JWT bearer tokens.
+- Safe client-side routing and anti-enumeration error handling are enforced across both Web and Android clients.

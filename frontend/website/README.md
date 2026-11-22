@@ -1,55 +1,58 @@
-# AI Life Admin Navigator
+# NEXAURA — Web Frontend
 
-Turns a confusing life-admin document — an insurance denial, an eviction notice, a benefits
-letter — into a plain-English explanation, a deadline, and a checklist of next steps, with every
-AI claim traceable back to the exact sentence in the source document.
+The modern React single-page application (SPA) for **NEXAURA**, providing real-time document reasoning, deadline radar, and multi-agent conversational assistance with click-to-verify evidence citations.
 
-This is a **functional demo** built to prove the product experience and interaction model for
-client and user testing. See the in-app **Scope** page (`/scope`) for a full breakdown of what's
-real today versus what a production rollout would add.
+---
 
-## Running it
+## 🚀 Key Features
+
+- **Ares Particle Orb (`AIOJASOrb.tsx`, `AIOJASOrbWidget.tsx`)**:
+  - 60 FPS CSS physics animations (breathing, rotation, bobbing, dynamic wave bars) adapted from Ares AI.
+  - Multi-state reactive glowing halos (Idle Cyan, Thinking Amber, Listening Emerald, Speaking Purple, Error Crimson).
+  - Web Speech API integration: SpeechRecognition microphone dictation and SpeechSynthesis read-aloud voice playback.
+- **Modular Dashboard Architecture**:
+  - `WelcomeSection.tsx`: Personalized greeting, document statistics, and brand badge.
+  - `DocumentCarousel.tsx`: Horizontal snap-scroll carousel with document cards, status badges, and deadline indicators.
+  - `QuickActions.tsx`: 2x2 action tile grid (Upload, Ask NEXAURA, Analyze, Find Deadlines).
+  - `UpcomingDeadlines.tsx`: Priority-ranked compliance deadlines with countdown chips.
+  - `RecentAnalyses.tsx`: AI document analysis summaries.
+- **Document Review & Grounded Citations**:
+  - Full PDF and image preview side-by-side with extracted clauses and technical features.
+  - Click-to-verify evidence provenance: clicking an AI claim instantly highlights the supporting source text and page.
+- **Vault-Wide Semantic Intelligence**:
+  - Cross-document conversational Q&A via `POST /documents/chat`, providing grounded answers across all uploaded files.
+- **Action Plans & Print-Ready Export**:
+  - Step-by-step compliance checklist with interactive confirmation gates.
+  - One-click PDF compilation via `jsPDF`.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework**: React 19, Vite 8
+- **Language**: TypeScript & Modern JSX
+- **Styling**: Tailwind CSS v4, custom CSS physics animations (`src/styles/ai-ojas-orb.css`)
+- **Icons**: Lucide React
+- **Routing**: React Router 7 with client-side history navigation
+- **Speech**: HTML5 Web Speech API (Recognition + Synthesis)
+
+---
+
+## 🏃 Running the Frontend
 
 ```bash
+# 1. Install dependencies
 npm install
+
+# 2. Configure environment (optional, defaults to http://localhost:4000)
+cp .env.example .env
+
+# 3. Start development server
 npm run dev
 ```
 
-## What's actually working
-
-- **Full flow**: upload → document review → verify claims against source → action plan → history.
-- **Click-to-verify citations**: an AI claim's source sentence is only highlighted after the user
-  clicks "Verify against the document" — the click is the trust mechanism, not a default overlay.
-- **Three specialized chat agents** on the document review screen — Explainer, Deadline, and
-  Action-planner — that answer follow-up questions grounded entirely in that document's own
-  extracted data (claims, glossary terms, dates, action steps). See
-  [`src/agents/agentEngine.js`](src/agents/agentEngine.js).
-- **Confirm-gated action plan**: no checklist item completes without an explicit user
-  confirmation step — nothing is auto-submitted.
-- **Document history** with status tracking (needs review / in progress / resolved).
-
-## Architecture notes
-
-- React + Vite + Tailwind CSS v4 (CSS-based theme in `src/index.css`, no `tailwind.config.js`).
-- All document data is mocked in [`src/data/mockDocuments.js`](src/data/mockDocuments.js) — no
-  backend, no OCR, no external API calls.
-- The three agents are **rule-based, not hardcoded per question** — they parse the user's
-  question and match it against the document's structured data (claims, glossary, deadlines,
-  action steps) at runtime, then answer with a citation when one exists. Swapping in a real LLM
-  (e.g. the Claude API) later means replacing the matching logic inside each agent's `answer()`
-  function in `agentEngine.js` — the agent interface, routing, and chat UI don't need to change.
-
-## Design system
-
-- **Teal** is the primary/trust color — deliberately not the generic SaaS blue.
-- **Red** is reserved strictly for deadline urgency (`DeadlineBadge`) — never decorative.
-- **Serif** (Source Serif 4) for AI-generated explanations; **sans** (Inter) for UI chrome;
-  **mono** (IBM Plex Mono) for raw document text — the typography itself signals "AI voice" vs.
-  "the literal document."
-- Flat design, 12px card radius, no gradients or drop shadows.
-
-## Next steps toward production
-
-See `/scope` in the running app, or the "Planned for production" list there — real OCR, a real
-LLM for extraction/summarization/open-ended Q&A, persistence, auth, and confidence scores driven
-by actual model uncertainty rather than fixed labels.
+Build for production:
+```bash
+npm run build
+```
+*(Build artifact generated in `dist/` and served by Express 5 backend in production)*

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, KeyboardAvoidingView, Platform } from "react-native";
+import { View, Text, TextInput, StyleSheet, Pressable, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../src/components/Button";
+import { NexaOrb } from "../src/components/NexaOrb";
 import { colors, radius } from "../src/theme/colors";
 import { useAuth } from "../src/auth/AuthContext";
 
@@ -32,7 +33,13 @@ export default function SignupScreen() {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.brandingHeader}>
+          <NexaOrb size="md" />
+          <Text style={styles.brandName}>NEXAURA</Text>
+          <Text style={styles.brandTagline}>Beyond Information. Into Intelligence.</Text>
+        </View>
+
         <Text style={styles.title}>Create your account</Text>
         <Text style={styles.subtitle}>
           We'll seed a few sample documents to help you get started.
@@ -98,13 +105,16 @@ export default function SignupScreen() {
             Already have an account? <Text style={styles.linkAccent}>Log in</Text>
           </Text>
         </Pressable>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.paper },
+  container: { padding: 24, justifyContent: "center", backgroundColor: colors.paper, minHeight: "100%" },
+  brandingHeader: { alignItems: "center", marginBottom: 20 },
+  brandName: { fontSize: 20, fontWeight: "800", color: colors.slate900, marginTop: 10, letterSpacing: 0.5 },
+  brandTagline: { fontSize: 12, color: colors.slate500, marginTop: 2, fontWeight: "500" },
   title: { fontSize: 24, fontWeight: "600", color: colors.ink900, textAlign: "center", marginBottom: 8 },
   subtitle: { fontSize: 14, color: colors.ink600, textAlign: "center", lineHeight: 21, marginBottom: 24 },
   errorBox: {

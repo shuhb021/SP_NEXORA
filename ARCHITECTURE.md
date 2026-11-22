@@ -540,6 +540,7 @@ The web client (`frontend/website/`) is a React 19 Single Page Application struc
 frontend/website/
 ├── index.html
 ├── vite.config.js
+├── vercel.json
 ├── src/
 │   ├── main.jsx                # React StrictMode DOM root
 │   ├── App.jsx                 # Route declarations & ProtectedRoute
@@ -551,25 +552,47 @@ frontend/website/
 │   ├── agents/
 │   │   └── agentEngine.js      # Client-side deterministic rule agent
 │   ├── components/
+│   │   ├── dashboard/          # Modular Dashboard Components
+│   │   │   ├── WelcomeSection.tsx    # User greeting & vault summary
+│   │   │   ├── DocumentCarousel.tsx  # Horizontal snap-scroll carousel
+│   │   │   ├── QuickActions.tsx      # 2x2 action tile grid
+│   │   │   ├── UpcomingDeadlines.tsx # Urgency-scored deadline cards
+│   │   │   └── RecentAnalyses.tsx    # Recent AI document runs
+│   │   ├── layout/             # Application Shell Chrome
+│   │   │   ├── DashboardLayout.tsx   # Master responsive shell
+│   │   │   ├── Sidebar.tsx           # Collapsible sidebar navigation
+│   │   │   └── TopNavbar.tsx         # Search, profile, language switcher
+│   │   ├── orb/                # Ares AI Particle Orb Subsystem
+│   │   │   ├── AIOJASOrb.tsx         # 60 FPS physics particle orb
+│   │   │   ├── AIOJASOrbWidget.tsx   # Floating assistant panel
+│   │   │   ├── ChatMessage.tsx       # Message bubble with citation chips
+│   │   │   └── VoiceControls.tsx     # Mic & audio synthesis toggles
 │   │   ├── AgentChat.jsx       # Multi-agent chat UI with Web Speech
 │   │   ├── AppShell.jsx        # Navigation bar & layout chrome
 │   │   ├── Badge.jsx           # Status, confidence, & deadline badges
 │   │   └── Button.jsx          # Reusable UI button primitive
+│   ├── services/
+│   │   └── ojasAssistantAdapter.ts # Speech & vault chat bridge
+│   ├── styles/
+│   │   └── ai-ojas-orb.css     # Orb physics animations & glow styles
+│   ├── types/
+│   │   └── ojas.ts             # TypeScript domain schemas
 │   ├── lib/
 │   │   ├── deadlineNotifications.js # Web Notifications API scheduler
 │   │   └── exportActionPlanPdf.js   # jsPDF print-ready document compiler
 │   └── pages/
-│       ├── LandingPage.jsx     # Public value proposition
+│       ├── LandingPage.jsx     # NEXAURA value proposition
 │       ├── LoginPage.jsx       # Credential authentication
 │       ├── SignupPage.jsx      # Account registration
-│       ├── DashboardPage.jsx   # Prioritized document dashboard
+│       ├── DashboardPage.tsx   # Modern modular dashboard
 │       ├── DocumentReviewPage.jsx # Split-screen citation verification
 │       ├── ActionPlanPage.jsx  # Interactive checklist
 │       ├── DocumentListPage.jsx# Full document history
 │       ├── ProfilePage.jsx     # User settings & password change
 │       ├── UploadPage.jsx      # Drag-and-drop document upload
 │       ├── ForgotPasswordPage.jsx # Password reset initiation
-│       └── ResetPasswordPage.jsx  # Password reset execution
+│       ├── ResetPasswordPage.jsx  # Password reset execution
+│       └── HelpPage.jsx        # Comprehensive user & assistant guide
 ```
 
 ---
@@ -579,13 +602,15 @@ The mobile client (`android/`) is a React Native application powered by Expo SDK
 
 ```
 android/
-├── app.json                    # Expo native package manifest
+├── app.json                    # Expo native package manifest (NEXAURA Mobile)
 ├── package.json
+├── assets/
+│   └── orb_clean.png           # Cybernetic particle orb asset
 ├── app/                        # Expo Router filesystem routes
-│   ├── _layout.jsx             # Navigation stack root & headers
-│   ├── index.jsx               # Dashboard screen
-│   ├── login.jsx               # Native login screen
-│   ├── signup.jsx              # Native signup screen
+│   ├── _layout.jsx             # Navigation stack root, theme & headers
+│   ├── index.jsx               # NEXAURA modern carousel dashboard
+│   ├── login.jsx               # Branded login screen with NexaOrb
+│   ├── signup.jsx              # Branded signup screen with NexaOrb
 │   ├── upload.jsx              # Native document picker & upload
 │   ├── profile.jsx             # Native profile screen
 │   ├── scope.jsx               # Legal scope & disclaimers
@@ -595,11 +620,17 @@ android/
 │           ├── index.jsx       # Native review screen with citations
 │           └── plan.jsx        # Native action checklist
 └── src/
-    ├── api/client.js           # Fetch wrapper targeting LAN IP
+    ├── api/client.js           # Fetch wrapper targeting LAN IP with /chat support
     ├── auth/AuthContext.jsx    # Hardware SecureStore auth provider
-    ├── components/AgentChat.jsx# Native chat component with speech
+    ├── components/
+    │   ├── NexaOrb.jsx         # Native Animated rotating particle orb
+    │   ├── NexaAssistantModal.jsx # Slide-up real-time Q&A assistant modal
+    │   ├── AgentChat.jsx       # Native document chat with citations
+    │   ├── Badge.jsx           # Status & deadline chips
+    │   └── Button.jsx          # Reusable native pressable primitive
     ├── lib/deadlineNotifications.js # Android notification channel scheduler
-    └── lib/exportActionPlan.js # Native FileSystem & Sharing export
+    ├── lib/exportActionPlan.js # Native FileSystem & Sharing export
+    └── theme/colors.js         # NEXAURA indigo/slate/cyan color tokens
 ```
 
 ---

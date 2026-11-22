@@ -105,7 +105,7 @@ function RootStack() {
         <Stack.Screen
           name="index"
           options={{
-            title: "Dashboard",
+            title: "NEXAURA",
             headerRight: () => <HeaderActions />,
             headerLeft: () => <ScopeAction />,
           }}

@@ -110,6 +110,10 @@ export function askAgent(id, question) {
   return request(`/documents/${id}/ask`, { method: "POST", body: { question } });
 }
 
+export function chatVault(message) {
+  return request("/documents/chat", { method: "POST", body: { message, question: message } });
+}
+
 export function deleteDocument(id) {
   return request(`/documents/${id}`, { method: "DELETE" });
 }

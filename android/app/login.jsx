@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View, Text, TextInput, StyleSheet, Pressable, KeyboardAvoidingView, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { Button } from "../src/components/Button";
+import { NexaOrb } from "../src/components/NexaOrb";
 import { colors, radius } from "../src/theme/colors";
 import { useAuth } from "../src/auth/AuthContext";
 
@@ -32,6 +33,12 @@ export default function LoginScreen() {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.container}>
+        <View style={styles.brandingHeader}>
+          <NexaOrb size="md" />
+          <Text style={styles.brandName}>NEXAURA</Text>
+          <Text style={styles.brandTagline}>Beyond Information. Into Intelligence.</Text>
+        </View>
+
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>Log in to continue where you left off.</Text>
 
@@ -89,6 +96,9 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.paper },
+  brandingHeader: { alignItems: "center", marginBottom: 20 },
+  brandName: { fontSize: 20, fontWeight: "800", color: colors.slate900, marginTop: 10, letterSpacing: 0.5 },
+  brandTagline: { fontSize: 12, color: colors.slate500, marginTop: 2, fontWeight: "500" },
   title: { fontSize: 24, fontWeight: "600", color: colors.ink900, textAlign: "center", marginBottom: 8 },
   subtitle: { fontSize: 14, color: colors.ink600, textAlign: "center", lineHeight: 21, marginBottom: 24 },
   errorBox: {
