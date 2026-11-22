@@ -84,7 +84,8 @@ async def upload_document(
         pdf_doc.close()
 
     # 5. Parse clauses and subclauses
-    clauses = clause_parser.parse_clauses(doc_id, doc_data["pages"])
+    title = doc_data.get("title") or filename
+    clauses = clause_parser.parse_clauses(doc_id, doc_data["pages"], document_title=title)
 
     # 6. Extract technical features & tolerances
     features = feature_extractor.extract_features_from_clauses(doc_id, clauses)
@@ -93,7 +94,6 @@ async def upload_document(
     quality_report = validator.validate(clauses, features, classification.total_pages)
 
     # 8. Create metadata record
-    title = doc_data.get("title") or filename
     metadata = DocumentMetadata(
         id=doc_id,
         filename=filename,

@@ -1,17 +1,24 @@
 from typing import List, Dict, Any, Tuple
+import re
 from ..models.schemas import ClauseModel, CitationModel
+from ..parsers.cleaner import TextCleaner
 
 class CitationEngine:
     """
     Evidence citation engine: maps answers and retrieved context
-    back to standard numbers, clause numbers, pages, and exact quotes.
+    back to standard numbers, clause numbers, pages, and complete clause bodies
+    without lossy arbitrary truncation.
     """
+
+    def __init__(self):
+        self.cleaner = TextCleaner()
 
     def generate_citations(
         self,
         retrieved_clauses: List[Tuple[ClauseModel, float]],
         document_title: str = "Document",
-        standard_number: str | None = None
+        standard_number: str | None = None,
+        max_clause_length: int = 1400
     ) -> List[CitationModel]:
         citations = []
         seen = set()
@@ -22,11 +29,30 @@ class CitationEngine:
                 continue
             seen.add(cid)
 
-            # Extract first 2-3 sentences as representative source text snippet
-            sentences = clause.text.split(".")
-            snippet = ". ".join(s.strip() for s in sentences[:2] if s.strip()) + "."
-            if len(snippet) > 280:
-                snippet = snippet[:277] + "..."
+            # Strip any residual running headers or footers from the clause body
+            clean_body = self.cleaner.strip_running_headers_footers(
+                clause.text,
+                clause.page_number,
+                document_title
+            )
+
+            # Preserve the complete clause body. If exceptionally long, truncate cleanly at sentence boundary.
+            if len(clean_body) > max_clause_length:
+                sentences = re.split(r"(?<=[.!?])\s+", clean_body)
+                truncated_parts = []
+                cur_len = 0
+                for s in sentences:
+                    if cur_len + len(s) > max_clause_length:
+                        break
+                    truncated_parts.append(s)
+                    cur_len += len(s)
+                snippet = " ".join(truncated_parts).strip()
+                if not snippet:
+                    snippet = clean_body[:max_clause_length] + "..."
+                else:
+                    snippet += " [Clause text continues...]"
+            else:
+                snippet = clean_body
 
             citations.append(CitationModel(
                 document_id=clause.document_id,
@@ -34,7 +60,7 @@ class CitationEngine:
                 standard_or_doc_num=standard_number,
                 clause_number=clause.clause_number,
                 page_number=clause.page_number,
-                source_text=snippet or clause.text[:200],
+                source_text=snippet,
                 confidence=score
             ))
 

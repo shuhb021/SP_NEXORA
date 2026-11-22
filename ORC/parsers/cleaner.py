@@ -31,18 +31,36 @@ class TextCleaner:
 
         return text.strip()
 
-    def strip_running_headers_footers(self, text: str, page_number: int) -> str:
+    def strip_running_headers_footers(self, text: str, page_number: int, document_title: str | None = None) -> str:
         """
-        Removes common 'Page X of Y' or solitary page numbers at boundaries.
+        Removes running headers, footers, UIN lines, and repetitive document
+        descriptors while preserving all substantive clause and policy text.
         """
         lines = text.split("\n")
         cleaned_lines = []
 
-        for line in lines:
+        for i, line in enumerate(lines):
             stripped = line.strip()
-            # If line is solely page number e.g. "Page 12" or "12"
+            if not stripped:
+                cleaned_lines.append("")
+                continue
+
+            # Page numbers: "Page 10 of 37", "Page 10", "10 of 37", "10"
             if re.match(r"^(?:page\s+)?([0-9]+)(?:\s+of\s+[0-9]+)?$", stripped, re.IGNORECASE):
                 continue
+
+            # Policy header/footer metadata: e.g. "FnU dated: ... UIN: ... Page 10 of 37"
+            if re.search(r"UIN:\s*[A-Z0-9]+", stripped, re.IGNORECASE) and ("page" in stripped.lower() or "dated" in stripped.lower()):
+                continue
+
+            # Top-of-page running title repeats (first 4 lines of page only)
+            if i < 4:
+                if re.search(r"Terms and Conditions\s*$", stripped, re.IGNORECASE) or re.search(r"non-participating.*life insurance plan", stripped, re.IGNORECASE):
+                    continue
+                if document_title and (document_title.lower() in stripped.lower() or stripped.lower() in document_title.lower()):
+                    if len(stripped) < 120 and not re.search(r"\b(?:Clause|Section|Part|[A-Z]\.[0-9]+)\b", stripped):
+                        continue
+
             cleaned_lines.append(line)
 
-        return "\n".join(cleaned_lines)
+        return "\n".join(cleaned_lines).strip()
