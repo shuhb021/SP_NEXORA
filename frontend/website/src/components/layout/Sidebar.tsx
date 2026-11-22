@@ -149,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <aside className="relative w-72 max-w-[82vw] bg-white h-full shadow-xl flex flex-col z-10">
             <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200">
               <span className="font-bold text-slate-900 text-base">
-                SARAS AI Menu
+                NEXAURA Menu
               </span>
               <button
                 type="button"

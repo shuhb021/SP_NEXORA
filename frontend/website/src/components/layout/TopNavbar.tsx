@@ -61,17 +61,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0">
             <img
               src="/orb_clean.png"
-              alt="SARAS AI Orb"
+              alt="NEXAURA Orb"
               className="w-9 h-9 object-contain filter drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]"
             />
           </div>
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-slate-900 tracking-tight text-lg">
-                SARAS AI
-              </span>
-              <span className="hidden sm:inline-flex text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
-                ORC
+                NEXAURA
               </span>
             </div>
             <p className="hidden sm:block text-[10.5px] text-slate-500 font-medium tracking-tight">

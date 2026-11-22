@@ -68,7 +68,7 @@ export const AIOJASOrb: React.FC<AIOJASOrbProps> = ({
       ? 'Speaking...'
       : state === 'error'
       ? 'Connection issue – click to retry'
-      : 'SARAS AI Assistant • Click to speak or chat';
+      : 'NEXAURA Assistant • Click to speak or chat';
 
   const Wrapper = onClick ? 'button' : 'div';
 
@@ -136,7 +136,7 @@ export const AIOJASOrb: React.FC<AIOJASOrbProps> = ({
       >
         <img
           src={orbImageSrc}
-          alt="SARAS AI Orb"
+          alt="NEXAURA Orb"
           draggable={false}
           className={`w-full h-full object-contain filter drop-shadow-[0_0_16px_rgba(56,189,248,0.55)] select-none ${spinClass}`}
         />

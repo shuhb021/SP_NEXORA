@@ -139,7 +139,7 @@ export function AgentChat({ doc }) {
         </div>
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-700">
-            ORC Intelligence Active
+            AI Intelligence Active
           </span>
         </div>
       </div>
@@ -198,10 +198,10 @@ export function AgentChat({ doc }) {
           <div className="flex flex-col items-start gap-1.5">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-0.5 text-xs font-medium text-ink-600">
               <Loader2 size={12} className="animate-spin" />
-              ORC reasoning & retrieval…
+              AI reasoning & retrieval…
             </div>
             <p className="max-w-[90%] rounded-card bg-ink-50 px-4 py-2.5 text-sm text-ink-400">
-              Searching clauses in Qdrant & BM25…
+              Analyzing document clauses…
             </p>
           </div>
         )}

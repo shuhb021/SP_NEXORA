@@ -201,7 +201,7 @@ router.post("/chat", async (req, res) => {
 
     if (!docs || docs.length === 0) {
       return res.json({
-        reply: "You don't have any documents uploaded to your SARAS AI vault yet. Use the 'Upload Documents' button or quick action to upload a notice, tax bill, rental agreement, or ID, and I will analyze deadlines, clauses, and action items for you!",
+        reply: "You don't have any documents uploaded to your NEXAURA vault yet. Use the 'Upload Documents' button or quick action to upload a notice, tax bill, rental agreement, or ID, and I will analyze deadlines, clauses, and action items for you!",
         citations: [],
       });
     }
@@ -260,7 +260,7 @@ router.post("/chat", async (req, res) => {
       reply,
       citations,
       agentId: answer?.agentId || "explainer",
-      agentName: answer?.agentName || "SARAS AI Assistant",
+      agentName: answer?.agentName || "NEXAURA Assistant",
     });
   } catch (err) {
     console.error("Chat endpoint error:", err.message);

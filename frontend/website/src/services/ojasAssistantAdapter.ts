@@ -64,7 +64,7 @@ export function createOjasAssistantAdapter(
         // Friendly fallback response
         const lower = message.toLowerCase();
         let fallbackText =
-          'I am SARAS AI, your document intelligence assistant. Beyond Information. Into Intelligence. Upload documents into your vault to analyze deadlines, extract legal claims, or generate compliance checklists.';
+          'I am NEXAURA, your document intelligence assistant. Beyond Information. Into Intelligence. Upload documents into your vault to analyze deadlines, extract legal claims, or generate compliance checklists.';
 
         if (/deadline|due|when/i.test(lower)) {
           fallbackText =

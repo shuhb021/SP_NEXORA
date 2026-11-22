@@ -31,8 +31,8 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       accent: 'bg-blue-50 text-blue-600 border-blue-100',
     },
     {
-      label: 'Ask SARAS AI',
-      desc: 'Open SARAS AI assistant orb',
+      label: 'Ask NEXAURA',
+      desc: 'Open NEXAURA assistant orb',
       icon: Sparkles,
       onClick: onAskAI,
       accent: 'bg-indigo-50 text-indigo-600 border-indigo-100',

@@ -73,7 +73,7 @@ export const DocumentCarousel: React.FC<DocumentCarouselProps> = ({
         </div>
       ) : documents.length === 0 ? (
         <div className="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-sm text-slate-500">
-          No documents uploaded yet. Upload your first document to begin SARAS AI indexing.
+          No documents uploaded yet. Upload your first document to begin NEXAURA indexing.
         </div>
       ) : (
         <div className="relative">

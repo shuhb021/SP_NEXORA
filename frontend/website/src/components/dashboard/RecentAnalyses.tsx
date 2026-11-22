@@ -25,7 +25,7 @@ export const RecentAnalyses: React.FC<RecentAnalysesProps> = ({
 
     {analyses.length === 0 ? (
       <div className="bg-white border border-slate-200 rounded-2xl p-6 text-sm text-slate-500">
-        No AI analyses generated yet. Select any document to run ORC intelligence.
+        No AI analyses generated yet. Select any document to run AI analysis.
       </div>
     ) : (
       <div className="ojas-scroll-row flex gap-4 overflow-x-auto pb-2">

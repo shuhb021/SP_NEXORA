@@ -27,7 +27,7 @@ export function LandingPage() {
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-slate-950 p-1 shadow-lg ring-1 ring-slate-800">
           <img
             src="/orb_clean.png"
-            alt="SARAS AI Orb"
+            alt="NEXAURA Orb"
             className="w-full h-full object-contain filter drop-shadow-[0_0_12px_rgba(56,189,248,0.7)] ares-orb-spin-slow"
           />
         </div>
@@ -43,7 +43,7 @@ export function LandingPage() {
           </span>
         </h1>
         <p className="mt-4 text-base sm:text-lg leading-relaxed text-slate-600 max-w-2xl mx-auto">
-          SARAS AI turns complex legal notices, bills, contracts, and bureaucracy into crystal-clear plain English, proactive deadline tracking, and concrete action plans with verified source citations.
+          NEXAURA turns complex legal notices, bills, contracts, and bureaucracy into crystal-clear plain English, proactive deadline tracking, and concrete action plans with verified source citations.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link to="/signup">

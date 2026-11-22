@@ -13,7 +13,7 @@ export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
         Welcome back, {firstName}!
       </h1>
       <span className="hidden sm:inline-flex text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-        SARAS AI
+        NEXAURA
       </span>
     </div>
     <p className="text-sm text-slate-600 font-medium">

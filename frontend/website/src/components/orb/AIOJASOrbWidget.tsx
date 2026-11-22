@@ -49,7 +49,7 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
     {
       id: 'welcome-msg',
       role: 'assistant',
-      content: `Hello ${userName}! I am SARAS AI. How can I help you today?`,
+      content: `Hello ${userName}! I am NEXAURA. How can I help you today?`,
       timestamp: new Date().toLocaleTimeString([], {
         hour: '2-digit',
         minute: '2-digit',
@@ -117,7 +117,7 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
       const errText =
         err instanceof Error
           ? err.message
-          : 'Unable to reach SARAS AI assistant. Please try again.';
+          : 'Unable to reach NEXAURA assistant. Please try again.';
       setLastFailedPrompt(trimmed);
       setOrbState('error');
       setMessages((prev) => [
@@ -171,13 +171,13 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
       ? 'Speaking...'
       : orbState === 'error'
       ? 'Action failed'
-      : 'Online • ORC Intelligence';
+      : 'Online • Document Intelligence';
 
   return (
     <>
       {isOpen && (
         <section
-          aria-label="SARAS AI Assistant"
+          aria-label="NEXAURA Assistant"
           className="fixed z-50 inset-3 sm:inset-auto sm:bottom-28 sm:right-6 sm:w-[400px] sm:h-[560px] max-h-[calc(100vh-8rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
         >
           <div className="px-4 py-3 bg-slate-950 text-white flex items-center justify-between gap-3">
@@ -189,7 +189,7 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
                 showTooltip={false}
               />
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold leading-tight">SARAS AI</h2>
+                <h2 className="text-sm font-semibold leading-tight">NEXAURA</h2>
                 <p className="text-[11px] text-cyan-300/90 truncate">
                   {statusText}
                 </p>
@@ -275,7 +275,7 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask SARAS AI about your documents or deadlines..."
+              placeholder="Ask NEXAURA about your documents or deadlines..."
               className="flex-1 h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
             />
 

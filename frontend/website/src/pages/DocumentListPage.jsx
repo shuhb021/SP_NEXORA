@@ -129,7 +129,7 @@ export function DocumentListPage({ filter }) {
       ? "Documents with AI-generated step-by-step action plans."
       : searchQ
       ? `Found ${displayedDocuments.length} matching document(s).`
-      : "Every document in your SARAS AI vault, and where it stands.";
+      : "Every document in your NEXAURA vault, and where it stands.";
 
   return (
     <div className="mx-auto max-w-4xl">

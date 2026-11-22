@@ -44,16 +44,13 @@ export function AppShell({ children }) {
             <div className="flex h-9 w-9 items-center justify-center rounded-full shrink-0">
               <img
                 src="/orb_clean.png"
-                alt="SARAS AI Orb"
+                alt="NEXAURA Orb"
                 className="w-9 h-9 object-contain filter drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]"
               />
             </div>
             <div className="leading-tight">
               <div className="flex items-center gap-1.5">
-                <span className="text-base font-bold text-slate-900 tracking-tight">SARAS AI</span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">
-                  ORC
-                </span>
+                <span className="text-base font-bold text-slate-900 tracking-tight">NEXAURA</span>
               </div>
               <p className="text-[10.5px] text-slate-500 font-medium tracking-tight">Beyond Information. Into Intelligence.</p>
             </div>

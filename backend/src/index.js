@@ -58,7 +58,7 @@ const PORT = process.env.PORT || 4000;
 connectDB()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`SARAS AI server listening on port ${PORT}`);
+      console.log(`NEXAURA server listening on port ${PORT}`);
       console.log(`Frontend static serving: ${fs.existsSync(frontendDist) ? "ACTIVE" : "INACTIVE (dist not found)"}`);
       console.log(`Gemini configured: ${gemini.isConfigured()}`);
     });

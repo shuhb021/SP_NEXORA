@@ -1,7 +1,7 @@
 {
-  "name": "saras-ai",
+  "name": "nexaura",
   "version": "1.0.0",
-  "description": "SARAS AI - Beyond Information. Into Intelligence. (Document & Life Intelligence)",
+  "description": "NEXAURA - Beyond Information. Into Intelligence. (Document & Life Intelligence)",
   "private": true,
   "scripts": {
     "dev": "node start.js",
