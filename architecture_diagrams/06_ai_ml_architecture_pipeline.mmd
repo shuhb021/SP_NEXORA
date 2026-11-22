@@ -1,0 +1,54 @@
+flowchart TD
+    UserQuery([User Input: Voice Audio or Text Question]) --> DetectInput{"Is Audio or Text?"}
+
+    subgraph Audio_Processing ["Audio Processing Subsystem"]
+        DetectInput -- Audio File --> STTEngine["STTEngine: faster-whisper<br/>(CTranslate2 float16/int8)"]
+        STTEngine --> QueryString["Transcribed Query String"]
+    end
+
+    DetectInput -- Text String --> QueryString
+
+    subgraph Hybrid_Retrieval_Stage ["Grounded Evidence Retrieval"]
+        QueryString --> HybridRetriever["HybridRetriever:<br/>Dense Vector Search + BM25 Lexical"]
+        HybridRetriever --> RRF_Rank["Reciprocal Rank Fusion (k=60)<br/>Normalized Candidate Ranking"]
+        RRF_Rank --> TopClauses["Top 5 Ranked Clause Models"]
+        TopClauses --> CitationEngine["CitationEngine: Format Evidence Quotes,<br/>Clauses & Page Provenance"]
+    end
+
+    subgraph Agent_Orchestration ["Multi-Agent Intent Routing"]
+        QueryString --> IntentRouter{"LLMOrchestrator:<br/>detect_agent_mode(question)"}
+        IntentRouter -- Keywords: explain, meaning --> PromptExplainer["Explainer Agent Prompt<br/>(Plain-English Translation)"]
+        IntentRouter -- Keywords: limit, deadline, date --> PromptDeadline["Requirements & Deadline Agent<br/>(Exact Tolerances & Deadlines)"]
+        IntentRouter -- Keywords: step, plan, next --> PromptAction["Action Planner Agent<br/>(Numbered Step Checklist)"]
+        IntentRouter -- Default --> PromptGeneral["General Intelligence Prompt"]
+        
+        CitationEngine --> SynthesizePrompt["Synthesize Grounded Prompt Envelope<br/>(Evidence Fence + User Question)"]
+        PromptExplainer --> SynthesizePrompt
+        PromptDeadline --> SynthesizePrompt
+        PromptAction --> SynthesizePrompt
+        PromptGeneral --> SynthesizePrompt
+    end
+
+    subgraph Multi_Tier_Inference ["Tri-Tier Inference Execution Engine"]
+        SynthesizePrompt --> CheckOllama{"Local Ollama Available?<br/>(127.0.0.1:11434)"}
+        
+        CheckOllama -- Yes --> RunOllama["OllamaClient: Execute Pre-Installed Model<br/>(Drive E: qwen2.5-coder:7b)"]
+        RunOllama --> EvalResponse{"Response Valid & Non-Empty?"}
+        
+        CheckOllama -- No --> CheckGemini{"Gemini API Key Available?"}
+        EvalResponse -- No --> CheckGemini
+        
+        CheckGemini -- Yes --> RunGemini["GeminiFallbackClient: gemini-1.5-flash<br/>(Cloud Generation)"]
+        RunGemini --> GroundedOutput["GroundedAnswer Object"]
+        EvalResponse -- Yes --> GroundedOutput
+        
+        CheckGemini -- No --> RunRuleFallback["_generate_rule_based_answer()<br/>(Deterministic Quote Splicing)"]
+        RunRuleFallback --> GroundedOutput
+    end
+
+    subgraph Output_Delivery ["Multimodal Output Delivery"]
+        GroundedOutput --> TTS{"Was Voice Input?"}
+        TTS -- Yes --> TTSEngine["TTSEngine: Synthesize Audio<br/>(Base64 WAV Buffer)"]
+        TTSEngine --> VoiceResponse([Return Spoken Audio + Text Citations])
+        TTS -- No --> TextResponse([Return JSON Answer + Exact Paragraph Citations])
+    end

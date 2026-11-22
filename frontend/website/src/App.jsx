@@ -7,6 +7,7 @@ import { DocumentReviewPage } from "./pages/DocumentReviewPage";
 import { ActionPlanPage } from "./pages/ActionPlanPage";
 import { DocumentListPage } from "./pages/DocumentListPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { HelpPage } from "./pages/HelpPage";
 import { LoginPage } from "./pages/LoginPage";
 import { SignupPage } from "./pages/SignupPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
@@ -57,6 +58,54 @@ function App() {
               }
             />
             <Route
+              path="/search"
+              element={
+                <ProtectedRoute>
+                  <DocumentListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <DocumentListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/deadlines"
+              element={
+                <ProtectedRoute>
+                  <DocumentListPage filter="deadlines" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/action-plans"
+              element={
+                <ProtectedRoute>
+                  <DocumentListPage filter="plans" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analysis"
+              element={
+                <ProtectedRoute>
+                  <DocumentListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analysis/:id"
+              element={
+                <ProtectedRoute>
+                  <DocumentReviewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/documents/:id"
               element={
                 <ProtectedRoute>
@@ -80,6 +129,24 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/help"
+              element={
+                <ProtectedRoute>
+                  <HelpPage />
+                </ProtectedRoute>
+              }
+            />
+            {/* Catch-all redirect to home */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppShell>
       </AuthProvider>

@@ -1,0 +1,14 @@
+{
+  "name": "saras-ai",
+  "version": "1.0.0",
+  "description": "SARAS AI - Beyond Information. Into Intelligence. (Document & Life Intelligence)",
+  "private": true,
+  "scripts": {
+    "dev": "node start.js",
+    "install:all": "npm install --prefix backend && npm install --prefix frontend/website",
+    "build": "npm run build --prefix frontend/website",
+    "start": "node backend/src/index.js",
+    "host": "npm run build && node backend/src/index.js"
+  }
+}
+

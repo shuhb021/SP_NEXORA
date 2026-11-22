@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const Document = require("../models/Document");
 const { requireAuth } = require("../middleware/auth");
 const gemini = require("../services/gemini");
+const orcService = require("../services/orcService");
 const { localAskAgent } = require("../services/localAgentEngine");
 
 const router = express.Router();
@@ -20,7 +21,7 @@ const upload = multer({
       cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
     },
   }),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
     cb(null, allowed.includes(file.mimetype));
@@ -42,18 +43,29 @@ function serializeDocument(doc) {
     glossary: doc.glossary ?? [],
     consequences: doc.consequences ?? {},
     actionPlan: doc.actionPlan ?? [],
+    orcDocumentId: doc.orcDocumentId ?? null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
 }
 
-async function runExtraction(doc, filePath, mimeType) {
+async function runExtraction(doc, filePath, mimeType, originalname) {
   doc.processingState = "processing";
   doc.processingError = null;
   await doc.save();
 
   try {
-    const extracted = await gemini.extractDocument({ filePath, mimeType });
+    let extracted = null;
+    const orcReady = await orcService.isAvailable();
+
+    if (orcReady) {
+      extracted = await orcService.extractDocument({ filePath, originalname: originalname || doc.title });
+      doc.orcDocumentId = extracted.orcDocumentId || null;
+    } else if (gemini.isConfigured()) {
+      extracted = await gemini.extractDocument({ filePath, mimeType });
+    } else {
+      throw new Error("Neither ORC nor Gemini is configured for extraction.");
+    }
 
     doc.title = extracted.title || doc.title;
     doc.type = extracted.type || "Document";
@@ -105,18 +117,20 @@ router.post("/", upload.single("file"), async (req, res) => {
     processingState: "pending",
   });
 
-  if (!gemini.isConfigured()) {
+  const orcReady = await orcService.isAvailable();
+  if (!orcReady && !gemini.isConfigured()) {
     doc.type = "Unprocessed document";
     doc.processingState = "failed";
     doc.processingError =
-      "Document analysis isn't turned on for this server yet (no Gemini API key configured). Your file was saved, but nothing will process it automatically — try the sample documents instead, or ask whoever runs this server to add a key.";
+      "Document analysis service is currently offline. Please ensure ORC or Gemini is running.";
     await doc.save();
     return res.status(201).json(serializeDocument(doc));
   }
 
-  await runExtraction(doc, req.file.path, req.file.mimetype);
+  await runExtraction(doc, req.file.path, req.file.mimetype, req.file.originalname);
   res.status(201).json(serializeDocument(doc));
 });
+
 
 router.post("/:id/retry", async (req, res) => {
   const doc = await Document.findOne({ _id: req.params.id, userId: req.userId }).catch(() => null);
@@ -124,9 +138,11 @@ router.post("/:id/retry", async (req, res) => {
   if (!doc.filePath || !fs.existsSync(doc.filePath)) {
     return res.status(400).json({ error: "The original file is no longer available to retry." });
   }
-  if (!gemini.isConfigured()) {
+
+  const orcReady = await orcService.isAvailable();
+  if (!orcReady && !gemini.isConfigured()) {
     doc.processingState = "failed";
-    doc.processingError = "Document analysis isn't turned on for this server yet (no Gemini API key configured).";
+    doc.processingError = "Document analysis service is currently offline. Please ensure ORC or Gemini is running.";
     await doc.save();
     return res.json(serializeDocument(doc));
   }
@@ -136,7 +152,7 @@ router.post("/:id/retry", async (req, res) => {
     { ".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" }[ext] ||
     "application/pdf";
 
-  await runExtraction(doc, doc.filePath, mimeType);
+  await runExtraction(doc, doc.filePath, mimeType, doc.title);
   res.json(serializeDocument(doc));
 });
 
@@ -173,6 +189,88 @@ router.patch("/:id/plan", async (req, res) => {
   res.json(serializeDocument(doc));
 });
 
+router.post("/chat", async (req, res) => {
+  const { message, question, documentId } = req.body;
+  const q = (question || message || "").trim();
+  if (!q) {
+    return res.status(400).json({ error: "message or question is required" });
+  }
+
+  try {
+    const docs = await Document.find({ userId: req.userId }).sort({ createdAt: -1 });
+
+    if (!docs || docs.length === 0) {
+      return res.json({
+        reply: "You don't have any documents uploaded to your SARAS AI vault yet. Use the 'Upload Documents' button or quick action to upload a notice, tax bill, rental agreement, or ID, and I will analyze deadlines, clauses, and action items for you!",
+        citations: [],
+      });
+    }
+
+    // If specific document was requested or referenced
+    let targetDoc = null;
+    if (documentId) {
+      targetDoc = docs.find((d) => d._id.toString() === documentId);
+    }
+
+    if (!targetDoc) {
+      // Check if question mentions any document title or keyword
+      const lowerQ = q.toLowerCase();
+      targetDoc = docs.find((d) =>
+        lowerQ.includes(d.title.toLowerCase()) ||
+        (d.type && lowerQ.includes(d.type.toLowerCase()))
+      );
+    }
+
+    // If still no specific doc, check if question is about deadlines
+    if (!targetDoc && /deadline|due|when|expire|overdue/i.test(q)) {
+      const docsWithDeadlines = docs
+        .filter((d) => d.deadline)
+        .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+      if (docsWithDeadlines.length > 0) {
+        targetDoc = docsWithDeadlines[0];
+      }
+    }
+
+    // Default to the most recent document
+    if (!targetDoc) {
+      targetDoc = docs[0];
+    }
+
+    const orcReady = await orcService.isAvailable();
+    let answer = null;
+    if (orcReady) {
+      answer = await orcService.askAgent({ document: targetDoc, question: q });
+    } else if (gemini.isConfigured()) {
+      answer = await gemini.askAgent({ document: targetDoc, question: q });
+    } else {
+      answer = localAskAgent(targetDoc, q);
+    }
+
+    const reply = answer?.text || answer?.reply || "I reviewed your documents, but couldn't find a direct answer to that query.";
+    const citations = [];
+    if (targetDoc) {
+      citations.push({
+        title: targetDoc.title,
+        documentId: targetDoc._id.toString(),
+        page: answer?.citation?.page || targetDoc.pages || 1,
+      });
+    }
+
+    return res.json({
+      reply,
+      citations,
+      agentId: answer?.agentId || "explainer",
+      agentName: answer?.agentName || "SARAS AI Assistant",
+    });
+  } catch (err) {
+    console.error("Chat endpoint error:", err.message);
+    res.status(500).json({
+      reply: "An error occurred while analyzing your request across documents. Please try again.",
+      citations: [],
+    });
+  }
+});
+
 router.post("/:id/ask", async (req, res) => {
   const { question } = req.body;
   if (!question || typeof question !== "string") {
@@ -182,11 +280,15 @@ router.post("/:id/ask", async (req, res) => {
   if (!doc) return res.status(404).json({ error: "Document not found" });
 
   try {
-    if (!gemini.isConfigured()) {
-      return res.json(localAskAgent(doc, question));
+    const orcReady = await orcService.isAvailable();
+    if (orcReady) {
+      const answer = await orcService.askAgent({ document: doc, question });
+      return res.json(answer);
+    } else if (gemini.isConfigured()) {
+      const answer = await gemini.askAgent({ document: doc, question });
+      return res.json(answer);
     }
-    const answer = await gemini.askAgent({ document: doc, question });
-    res.json(answer);
+    return res.json(localAskAgent(doc, question));
   } catch (err) {
     console.error("Agent question failed, falling back to local engine:", err.message);
     res.json(localAskAgent(doc, question));

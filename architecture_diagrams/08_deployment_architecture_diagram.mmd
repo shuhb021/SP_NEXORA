@@ -1,0 +1,64 @@
+graph TD
+    subgraph Host_Machine ["Host Operating System (Windows 10/11)"]
+        subgraph Terminal_Supervisor ["Process Supervisor (start.js)"]
+            NodeRunner["Node.js Concurrency Supervisor<br/>(start.js / PID: Main)"]
+        end
+
+        subgraph Service_Processes ["Spawned Active Services"]
+            ORC_Proc["ORC Python 3.10 Daemon<br/>(run.py / Uvicorn)<br/>http://127.0.0.1:8000"]
+            Backend_Proc["Express 5 REST Gateway<br/>(node src/index.js)<br/>http://localhost:4000"]
+            Frontend_Proc["Vite React 19 Dev Server<br/>(vite)<br/>http://localhost:5173"]
+        end
+
+        subgraph Local_Storage_Layer ["Host Databases & Filesystem"]
+            MongoLocal[("Local MongoDB Instance<br/>port 27017<br/>- ai_life_navigator<br/>- nexaura_knowledge")]
+            UploadsDir["Staged Uploads Directory<br/>d:\Projects main\AI-OJAS\backend\uploads\"]
+            ORCUploadsDir["ORC Storage Directory<br/>d:\Projects main\AI-OJAS\ORC\data\uploads\"]
+        end
+
+        subgraph External_Drive_E ["External Storage Mount (Drive E:)"]
+            OllamaHost["Ollama Local Daemon<br/>(E:\Ollama\app\ollama.exe)<br/>http://127.0.0.1:11434"]
+            OllamaModels[("Quantized Models on Drive E:<br/>- qwen2.5-coder:7b<br/>- qwen2.5-coder:3b<br/>- devstral<br/>- deepseek-coder-v2")]
+        end
+
+        subgraph Native_OS_Subsystems ["Windows Operating System APIs"]
+            WinRTMgr["Windows Runtime OCR<br/>(Windows.Media.Ocr.OcrEngine)"]
+            SAPI5Mgr["Windows SAPI5 / Media Audio Engine"]
+        end
+    end
+
+    subgraph Client_Devices ["Client User Endpoints"]
+        WebBrowser["Desktop Web Browser<br/>(Chrome / Firefox / Edge)"]
+        MobileDevice["Physical Mobile Device<br/>(Expo Go over LAN IP)"]
+    end
+
+    subgraph Cloud_Fallback_Network ["External Cloud Services (Optional Fallbacks)"]
+        GeminiCloud["Google Generative Language API<br/>(gemini-1.5-flash / gemini-2.0-flash)"]
+        ResendCloud["Resend Transactional Mail Service<br/>(api.resend.com)"]
+    end
+
+    %% Supervisor links
+    NodeRunner -->|Spawn & Monitor Cyan| ORC_Proc
+    NodeRunner -->|Spawn & Monitor Green| Backend_Proc
+    NodeRunner -->|Spawn & Monitor Magenta| Frontend_Proc
+
+    %% Inter-process communication
+    Frontend_Proc -.->|HTTP REST / Static ESM| WebBrowser
+    MobileDevice -->|HTTP REST over LAN| Backend_Proc
+    WebBrowser -->|HTTP REST /auth, /documents| Backend_Proc
+    Backend_Proc -->|Loopback HTTP /api/*| ORC_Proc
+    Backend_Proc -->|Mongoose Protocol| MongoLocal
+    Backend_Proc -->|Save / Delete Binaries| UploadsDir
+
+    %% ORC internal links
+    ORC_Proc -->|PyMongo Protocol| MongoLocal
+    ORC_Proc -->|HTTP /api/generate| OllamaHost
+    OllamaHost --> OllamaModels
+    ORC_Proc -->|Subprocess Execution| WinRTMgr
+    ORC_Proc -->|PyTTSx3 Audio Synthesis| SAPI5Mgr
+    ORC_Proc -->|Save Binaries| ORCUploadsDir
+
+    %% Cloud fallback links
+    Backend_Proc -.->|Cloud OCR / LLM Fallback| GeminiCloud
+    ORC_Proc -.->|Cloud LLM Fallback| GeminiCloud
+    Backend_Proc -.->|Password Reset Dispatch| ResendCloud

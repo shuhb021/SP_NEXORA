@@ -39,6 +39,7 @@ const documentSchema = new mongoose.Schema(
     },
     processingError: { type: String, default: null },
     filePath: String,
+    orcDocumentId: { type: String, default: null },
     extractedText: String,
     deadline: { type: String, default: null },
     pages: { type: Number, default: 1 },

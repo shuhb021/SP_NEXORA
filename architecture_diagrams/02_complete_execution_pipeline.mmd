@@ -1,0 +1,47 @@
+flowchart TD
+    Start([User Initiates Document Upload]) --> ClientPost["Client dispatches POST /documents<br/>(Multipart Form-Data + JWT)"]
+    
+    subgraph Gateway_Execution ["Express Gateway Execution Pipeline"]
+        ClientPost --> VerifyToken{"Verify JWT Bearer Token"}
+        VerifyToken -- Invalid --> Err401["HTTP 401 Unauthorized"]
+        VerifyToken -- Valid --> MulterStage["Multer validates MIME type<br/>& stages binary to disk"]
+        MulterStage --> MongoInit["Create Document in MongoDB<br/>(processingState = 'pending')"]
+        MongoInit --> CheckORC{"ORC Daemon Available?<br/>GET /api/health"}
+    end
+
+    subgraph ORC_Ingestion_Pipeline ["ORC Core Ingestion & Analysis Pipeline"]
+        CheckORC -- Yes --> StreamORC["Stream File Buffer to ORC<br/>POST /api/documents/upload"]
+        StreamORC --> SaveORCDisk["Persist to ORC/data/uploads/"]
+        SaveORCDisk --> PDFClassify["PDFDetector: Classify PDF<br/>(text / scanned / mixed)"]
+        
+        PDFClassify --> ExtractPyMu["PDFExtractor: PyMuPDF Block<br/>& Table Coordinate Parsing"]
+        ExtractPyMu --> CheckScanned{"Is Page Scanned<br/>or Text < 30 chars?"}
+        
+        CheckScanned -- Yes --> TieredOCR["OCREngine: Execute Native WinRT<br/>OCR (windows_ocr.ps1) / PaddleOCR"]
+        CheckScanned -- No --> CleanText["TextCleaner: Rejoin Hyphens,<br/>Normalize Unicode NFKC"]
+        TieredOCR --> CleanText
+        
+        CleanText --> ParseClauses["ClauseParser: Extract Clause Tree<br/>(5.1 -> 5.1.2 / Paragraphs)"]
+        ParseClauses --> ExtractFeatures["FeatureExtractor: Extract Tolerances,<br/>Technical Units & Deadlines"]
+        ExtractFeatures --> QualityGate{"ExtractionValidator:<br/>Score >= 0.65?"}
+        
+        QualityGate -- Failed --> FlagFallback["Set fallback_recommended = True"]
+        QualityGate -- Passed --> CommitStorage["Persist to MongoDB Knowledge<br/>(documents, clauses, features)"]
+        FlagFallback --> CommitStorage
+
+        CommitStorage --> IndexVector["VectorStore: Compute 384-dim<br/>Dense Projections"]
+        IndexVector --> IndexBM25["BM25Index: Construct Lexical<br/>Inverted Index"]
+        IndexBM25 --> ReturnORCJson["Return Document Extraction JSON<br/>to Express Gateway"]
+    end
+
+    subgraph Fallback_Extraction ["Cloud / Rule Fallback"]
+        CheckORC -- No --> CheckGemini{"GEMINI_API_KEY Configured?"}
+        CheckGemini -- Yes --> CallGeminiExtract["gemini-2.0-flash Multimodal<br/>Extraction Pipeline"]
+        CheckGemini -- No --> MarkFailed["Set processingState = 'failed'<br/>Prompt User to Start ORC"]
+    end
+
+    ReturnORCJson --> MapGateway["Express: Map Clauses to Claims &<br/>Features to Glossary / Action Plan"]
+    CallGeminiExtract --> MapGateway
+    MapGateway --> UpdateMongoReady["Update MongoDB Document<br/>(processingState = 'ready')"]
+    UpdateMongoReady --> ResponseClient["Return HTTP 201 Created to Client"]
+    ResponseClient --> RenderUI([Render Split-Screen UI with Click-to-Verify Citations])

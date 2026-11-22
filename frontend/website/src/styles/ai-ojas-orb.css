@@ -1,0 +1,120 @@
+/* Smooth horizontal carousels matching DigiLocker's clean bar */
+.ojas-scroll-row::-webkit-scrollbar {
+  height: 7px;
+}
+.ojas-scroll-row::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.ojas-scroll-row::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+.ojas-scroll-row::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Ares AI 60 FPS Fluid Orb Keyframes */
+@keyframes ares-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ares-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes ares-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ares-spin-medium {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ares-spin-fast {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ares-pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  60% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+@keyframes ares-wave {
+  0%, 100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+/* Animation utility classes */
+.ares-orb-bob {
+  animation: ares-bob 3.2s ease-in-out infinite;
+}
+
+.ares-orb-breathe {
+  animation: ares-breathe 2.6s ease-in-out infinite;
+}
+
+.ares-orb-spin-slow {
+  animation: ares-spin-slow 16s linear infinite;
+  will-change: transform;
+}
+
+.ares-orb-spin-medium {
+  animation: ares-spin-medium 5s linear infinite;
+  will-change: transform;
+}
+
+.ares-orb-spin-fast {
+  animation: ares-spin-fast 1.8s linear infinite;
+  will-change: transform;
+}
+
+.ares-pulse-ring {
+  animation: ares-pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+.ares-wave-bar {
+  animation: ares-wave 0.8s ease-in-out infinite;
+  transform-origin: center;
+}

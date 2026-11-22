@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor User as Citizen / User
+    participant Web as React Web Client (:5173)
+    participant GW as Express Gateway (:4000)
+    participant Auth as Auth Middleware & DB
+    participant ORC as ORC FastAPI Daemon (:8000)
+    participant OLL as Ollama Engine (Drive E :11434)
+
+    User->>Web: Opens Document Review (/documents/:id)
+    Web->>GW: GET /documents/:id (Bearer JWT)
+    GW->>Auth: Validate Token & Find Document by { _id, userId }
+    Auth-->>GW: Return Document Entity
+    GW-->>Web: Document JSON (Claims, Glossary, Text, ActionPlan)
+    Web-->>User: Renders Split-Screen (AI Summary | Original Document)
+
+    User->>Web: Clicks "Verify against the document" on Claim 1
+    Note over Web: Local Text Highlighting Engine executes:<br/>Finds verbatim sourceText substring in extractedText<br/>Wraps match in `<mark class="bg-teal-200/70">`
+    Web-->>User: Smoothly scrolls to & highlights exact supporting sentence
+
+    User->>Web: Clicks Mic & Asks: "What is the penalty if I miss the deadline?"
+    Web->>GW: POST /documents/:id/ask { question }
+    GW->>ORC: POST /api/chat/ask { question, document_id, agent_mode: "auto" }
+    
+    Note over ORC: 1. VectorStore: 384-dim dense similarity search<br/>2. BM25Index: Lexical keyword match<br/>3. HybridRetriever: Reciprocal Rank Fusion (k=60)<br/>4. CitationEngine: Format Source Evidence Fence<br/>5. LLMOrchestrator: Routes to Requirements & Deadline Agent
+    
+    ORC->>OLL: POST /api/generate { model: "qwen2.5-coder:7b", prompt, temperature: 0.2 }
+    OLL-->>ORC: Grounded Plain-English Answer
+    ORC-->>GW: GroundedAnswer { answer, citations, model_name: "qwen2.5-coder:7b" }
+    GW-->>Web: Answer JSON with Citation Paragraph & Line
+    
+    Note over Web: AgentChat component renders response<br/>Web Speech API triggers window.speechSynthesis<br/>Citation badge links to exact document line
+    Web-->>User: Reads Answer Aloud & Surfaces Verifiable Evidence Badge

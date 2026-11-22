@@ -1,0 +1,44 @@
+graph LR
+    User([Citizen / User])
+    
+    subgraph DFD_Ingress ["Data Ingress & Parsing"]
+        FormUpload[Document Upload Buffer]
+        ClassifyProc[PDF Classification Engine]
+        OCRProc[OCR / Block Extraction]
+        ParseProc[Clause & Feature Parser]
+    end
+
+    subgraph DFD_Stores ["Data Stores"]
+        MongoPrimary[(MongoDB: ai_life_navigator)]
+        MongoKnowledge[(MongoDB: nexaura_knowledge)]
+        VectorIndex[(In-Memory Vector Matrix)]
+        BM25Store[(In-Memory BM25 Index)]
+    end
+
+    subgraph DFD_Query ["Grounded Query & Inference"]
+        QueryInput[User Question Input]
+        HybridSearch[Hybrid RRF Search Engine]
+        Citations[Evidence Citation Builder]
+        LLMInference[LLM Multi-Agent Synthesis]
+        ClientUI[Split-Screen Citation View]
+    end
+
+    User -->|1. Uploads PDF/Image| FormUpload
+    FormUpload -->|2. File stream| ClassifyProc
+    ClassifyProc -->|3. Classified stream| OCRProc
+    OCRProc -->|4. Clean text blocks| ParseProc
+    
+    ParseProc -->|5. Structured clauses/features| MongoKnowledge
+    ParseProc -->|6. Serialized claims/plan| MongoPrimary
+    ParseProc -->|7. Text embeddings| VectorIndex
+    ParseProc -->|8. Tokenized corpus| BM25Store
+
+    User -->|9. Submits question| QueryInput
+    QueryInput -->|10. Query string| HybridSearch
+    VectorIndex -->|11. Dense top matches| HybridSearch
+    BM25Store -->|12. Sparse top matches| HybridSearch
+    
+    HybridSearch -->|13. Ranked top clauses| Citations
+    Citations -->|14. Grounded evidence fence| LLMInference
+    LLMInference -->|15. Answer with clause citations| ClientUI
+    ClientUI -->|16. Highlighted source evidence| User

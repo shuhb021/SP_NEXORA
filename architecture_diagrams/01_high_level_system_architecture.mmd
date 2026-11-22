@@ -1,0 +1,85 @@
+graph TD
+    subgraph Client_Tier ["Client Tier (Web & Mobile)"]
+        WebClient["React 19 SPA (Vite / Tailwind v4)<br/>port 5173"]
+        MobileClient["React Native / Expo App<br/>(Android / iOS)"]
+        WebSpeech["Web Speech API<br/>(Mic Input / TTS Audio)"]
+    end
+
+    subgraph Gateway_Tier ["API Gateway & Persistence Tier"]
+        ExpressGW["Express 5 REST API Gateway<br/>port 4000"]
+        AuthMiddleware["JWT Auth & Rate Limiter<br/>(auth.js / rateLimit.js)"]
+        MulterStorage["Disk Staging Buffer<br/>(/backend/uploads/)"]
+        MongoDB_Primary[("MongoDB Primary Instance<br/>(ai_life_navigator / port 27017)")]
+        LocalAgentEngine["Deterministic Rule Agent<br/>(services/localAgentEngine.js)"]
+    end
+
+    subgraph Intelligence_Tier ["Local Document Intelligence Core (ORC)"]
+        FastAPI_App["FastAPI ASGI Server<br/>port 8000"]
+        
+        subgraph Ingestion_Subsystem ["Document Ingestion & OCR"]
+            PDFDetector["PDF Classifier<br/>(pdf_detector.py)"]
+            PDFExtractor["PyMuPDF Block Parser<br/>(pdf_extractor.py)"]
+            OCREngine["Multi-Tier OCR Engine<br/>(WinRT / Paddle / Tesseract)"]
+        end
+
+        subgraph Parsing_Subsystem ["Parsing & Quality Gates"]
+            ClauseParser["Hierarchical Clause Parser<br/>(clause_parser.py)"]
+            FeatureExtractor["Regex Parameter Extractor<br/>(feature_extractor.py)"]
+            Validator["Deterministic Quality Gate<br/>(validator.py)"]
+        end
+
+        subgraph Storage_Retrieval ["Dual Storage & RRF Search"]
+            MongoDB_ORC[("MongoDB Knowledge Store<br/>(nexaura_knowledge)")]
+            VectorStore["384-dim NumPy Vector Store<br/>/ Qdrant (vector_store.py)"]
+            BM25Index["Okapi BM25 Lexical Index<br/>(bm25_index.py)"]
+            HybridRetriever["RRF Hybrid Retriever (k=60)<br/>(hybrid_retriever.py)"]
+            CitationEngine["Evidence Citation Engine<br/>(citation_engine.py)"]
+        end
+
+        subgraph LLM_Voice_Subsystem ["Reasoning & Voice Orchestration"]
+            Orchestrator["Multi-Agent Orchestrator<br/>(orchestrator.py)"]
+            OllamaClient["Drive E Ollama Client<br/>(qwen2.5-coder:7b)"]
+            GeminiFallback["Google Gemini Cloud Client<br/>(gemini-1.5-flash)"]
+            VoiceAgent["Voice Agent Pipeline<br/>(faster-whisper + TTS)"]
+        end
+    end
+
+    %% Client to Gateway
+    WebClient -->|HTTP REST / JWT| ExpressGW
+    MobileClient -->|HTTP REST / JWT| ExpressGW
+    WebClient -.-> WebSpeech
+
+    %% Gateway internal
+    ExpressGW --> AuthMiddleware
+    ExpressGW --> MulterStorage
+    ExpressGW --> MongoDB_Primary
+    ExpressGW --> LocalAgentEngine
+
+    %% Gateway to ORC
+    ExpressGW -->|HTTP REST /api/* Port 8000| FastAPI_App
+
+    %% ORC Internal Ingestion
+    FastAPI_App --> PDFDetector
+    PDFDetector --> PDFExtractor
+    PDFExtractor --> OCREngine
+    OCREngine --> ClauseParser
+    ClauseParser --> FeatureExtractor
+    FeatureExtractor --> Validator
+
+    %% ORC Persistence & Retrieval
+    Validator --> MongoDB_ORC
+    Validator --> VectorStore
+    Validator --> BM25Index
+    
+    FastAPI_App --> HybridRetriever
+    HybridRetriever --> VectorStore
+    HybridRetriever --> BM25Index
+    HybridRetriever --> CitationEngine
+
+    %% ORC LLM & Voice
+    CitationEngine --> Orchestrator
+    Orchestrator --> OllamaClient
+    Orchestrator --> GeminiFallback
+    FastAPI_App --> VoiceAgent
+    VoiceAgent --> HybridRetriever
+    VoiceAgent --> Orchestrator

@@ -1,0 +1,107 @@
+graph TD
+    subgraph Frontend_Modules ["Frontend Web & Android Clients"]
+        App_JSX["App.jsx / Expo _layout.jsx"]
+        AuthContext["AuthContext.jsx (Token Storage)"]
+        Client_API["api/client.js (HTTP Layer)"]
+        DocReview_Page["DocumentReviewPage.jsx"]
+        ActionPlan_Page["ActionPlanPage.jsx"]
+        AgentChat_Comp["AgentChat.jsx (Web Speech)"]
+        PDFExport_Lib["exportActionPlanPdf.js (jsPDF)"]
+        ClientRule_Agent["agentEngine.js (Rule Fallback)"]
+    end
+
+    subgraph Backend_Modules ["Express API Gateway Subsystem"]
+        Server_Index["server/index.js"]
+        Auth_Routes["routes/auth.js"]
+        Doc_Routes["routes/documents.js"]
+        Auth_Middleware["middleware/auth.js"]
+        Rate_Middleware["middleware/rateLimit.js"]
+        Orc_Service["services/orcService.js"]
+        Gemini_Service["services/gemini.js"]
+        Local_Engine["services/localAgentEngine.js"]
+        Email_Service["services/email.js"]
+        Mongoose_Models["models/User.js & Document.js"]
+    end
+
+    subgraph ORC_Modules ["ORC Intelligence Subsystem"]
+        FastAPI_Main["api/main.py"]
+        Route_Doc["api/routes_documents.py"]
+        Route_Chat["api/routes_chat.py"]
+        Route_Voice["api/routes_voice.py"]
+        
+        Detector["extractors/pdf_detector.py"]
+        Extractor["extractors/pdf_extractor.py"]
+        OCR["extractors/ocr_engine.py"]
+        WinRT_OCR["extractors/windows_ocr.ps1"]
+        
+        Cleaner["parsers/cleaner.py"]
+        ClauseParser["parsers/clause_parser.py"]
+        FeatureExtractor["parsers/feature_extractor.py"]
+        Validator["parsers/validator.py"]
+        
+        Storage_Mongo["storage/mongo_db.py"]
+        Store_Vector["storage/vector_store.py"]
+        Store_BM25["storage/bm25_index.py"]
+        
+        Retriever["retrieval/hybrid_retriever.py"]
+        CitationEngine["retrieval/citation_engine.py"]
+        
+        Orchestrator["llm/orchestrator.py"]
+        Ollama["llm/ollama_client.py"]
+        GeminiCloud["llm/gemini_fallback.py"]
+        VoiceAgent["voice/voice_agent.py"]
+    end
+
+    %% Client linkages
+    App_JSX --> AuthContext
+    App_JSX --> DocReview_Page
+    App_JSX --> ActionPlan_Page
+    DocReview_Page --> Client_API
+    DocReview_Page --> AgentChat_Comp
+    ActionPlan_Page --> PDFExport_Lib
+    AgentChat_Comp --> ClientRule_Agent
+    Client_API --> Server_Index
+
+    %% Gateway linkages
+    Server_Index --> Auth_Routes
+    Server_Index --> Doc_Routes
+    Auth_Routes --> Rate_Middleware
+    Auth_Routes --> Mongoose_Models
+    Auth_Routes --> Email_Service
+    Doc_Routes --> Auth_Middleware
+    Doc_Routes --> Mongoose_Models
+    Doc_Routes --> Orc_Service
+    Doc_Routes --> Gemini_Service
+    Doc_Routes --> Local_Engine
+
+    %% Gateway to ORC
+    Orc_Service -->|HTTP :8000| FastAPI_Main
+
+    %% ORC linkages
+    FastAPI_Main --> Route_Doc
+    FastAPI_Main --> Route_Chat
+    FastAPI_Main --> Route_Voice
+    
+    Route_Doc --> Detector
+    Route_Doc --> Extractor
+    Route_Doc --> OCR
+    OCR --> WinRT_OCR
+    Route_Doc --> Cleaner
+    Route_Doc --> ClauseParser
+    Route_Doc --> FeatureExtractor
+    Route_Doc --> Validator
+    Route_Doc --> Storage_Mongo
+    Route_Doc --> Store_Vector
+    Route_Doc --> Store_BM25
+
+    Route_Chat --> Retriever
+    Retriever --> Store_Vector
+    Retriever --> Store_BM25
+    Route_Chat --> CitationEngine
+    Route_Chat --> Orchestrator
+    Orchestrator --> Ollama
+    Orchestrator --> GeminiCloud
+
+    Route_Voice --> VoiceAgent
+    VoiceAgent --> Retriever
+    VoiceAgent --> Orchestrator

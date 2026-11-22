@@ -1,0 +1,99 @@
+erDiagram
+    USER ||--o{ DOCUMENT : owns
+    DOCUMENT ||--o{ CLAIM : contains
+    DOCUMENT ||--o{ GLOSSARY_ITEM : defines
+    DOCUMENT ||--o{ ACTION_STEP : prescribes
+    DOCUMENT ||--o| ORC_METADATA : references
+
+    ORC_METADATA ||--o{ ORC_CLAUSE : extracts
+    ORC_METADATA ||--o{ ORC_FEATURE : derives
+    ORC_METADATA ||--o| QUALITY_REPORT : evaluates
+
+    USER {
+        ObjectId _id PK
+        string email UK "lowercase, trimmed"
+        string passwordHash "bcrypt cost 10"
+        string name "optional"
+        string resetTokenHash "SHA-256"
+        date resetTokenExpires
+        date createdAt
+        date updatedAt
+    }
+
+    DOCUMENT {
+        ObjectId _id PK
+        ObjectId userId FK
+        string title
+        string type "e.g. Technical / Insurance"
+        string status "needs-review | in-progress | resolved"
+        string processingState "pending | processing | ready | failed"
+        string processingError
+        string filePath "staged physical path"
+        string orcDocumentId FK
+        string extractedText
+        string deadline "YYYY-MM-DD"
+        int pages
+        date createdAt
+        date updatedAt
+    }
+
+    CLAIM {
+        string id "e.g. claim-1"
+        string statement "plain-English fact"
+        string confidence "high | medium | low"
+        int sourceParagraph "1-indexed"
+        int sourceLine "1-indexed"
+        string sourceText "exact verbatim quote"
+    }
+
+    GLOSSARY_ITEM {
+        string term
+        string definition
+    }
+
+    ACTION_STEP {
+        string step "imperative action"
+        boolean done "user confirmed"
+        string dueDate "YYYY-MM-DD"
+    }
+
+    ORC_METADATA {
+        string id PK "e.g. doc_0015360d544f"
+        string filename
+        string title
+        string standard_number "e.g. IS 456"
+        int total_pages
+        string doc_type "text | scanned | mixed"
+        string processing_status
+        date created_at
+    }
+
+    ORC_CLAUSE {
+        string id PK
+        string document_id FK
+        string clause_number "e.g. 5.1.2"
+        string title
+        string text "verbatim clause text"
+        int page_number
+        string parent_clause "e.g. 5.1"
+        float confidence
+    }
+
+    ORC_FEATURE {
+        string id PK
+        string document_id FK
+        string category "technical_value | tolerance | deadline"
+        string name
+        string value
+        string unit "e.g. MPa, kg/m3"
+        string source_clause
+        int page_number
+    }
+
+    QUALITY_REPORT {
+        boolean passed
+        int total_clauses
+        int total_features
+        float confidence_score "0.10 to 0.95"
+        boolean fallback_recommended
+    }

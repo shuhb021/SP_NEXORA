@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { FileText, ChevronRight, Plus, Pencil, Trash2, Check, X } from "lucide-react";
 import { listDocuments, renameDocument, deleteDocument } from "../api/client";
 import { StatusBadge } from "../components/Badge";
@@ -14,7 +14,10 @@ function formatDate(date) {
   });
 }
 
-export function DocumentListPage() {
+export function DocumentListPage({ filter }) {
+  const [searchParams] = useSearchParams();
+  const searchQ = (searchParams.get("q") || "").trim().toLowerCase();
+
   const [documents, setDocuments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -92,12 +95,48 @@ export function DocumentListPage() {
     }
   };
 
+  const displayedDocuments = useMemo(() => {
+    let result = documents;
+    if (searchQ) {
+      result = result.filter(
+        (d) =>
+          (d.title && d.title.toLowerCase().includes(searchQ)) ||
+          (d.type && d.type.toLowerCase().includes(searchQ)) ||
+          (d.extractedText && d.extractedText.toLowerCase().includes(searchQ))
+      );
+    }
+    if (filter === "deadlines") {
+      result = result.filter((d) => Boolean(d.deadline));
+    } else if (filter === "plans") {
+      result = result.filter((d) => d.actionPlan && d.actionPlan.length > 0);
+    }
+    return result;
+  }, [documents, searchQ, filter]);
+
+  const pageTitle =
+    filter === "deadlines"
+      ? "Deadlines & Reminders"
+      : filter === "plans"
+        ? "Action Plans"
+        : searchQ
+          ? `Search results for "${searchQ}"`
+          : "My Documents";
+
+  const pageSubtitle =
+    filter === "deadlines"
+      ? "All documents containing active compliance deadlines and due dates."
+      : filter === "plans"
+      ? "Documents with AI-generated step-by-step action plans."
+      : searchQ
+      ? `Found ${displayedDocuments.length} matching document(s).`
+      : "Every document in your SARAS AI vault, and where it stands.";
+
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-4xl">
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-ink-900">Your documents</h1>
-          <p className="mt-1 text-ink-600">Every document you've uploaded, and where it stands.</p>
+          <h1 className="text-2xl font-bold text-slate-900">{pageTitle}</h1>
+          <p className="mt-1 text-sm text-slate-600">{pageSubtitle}</p>
         </div>
         <Link to="/upload">
           <Button>
@@ -107,20 +146,20 @@ export function DocumentListPage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-card border border-ink-200 bg-white p-12 text-center text-ink-500">
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500">
           Loading…
         </div>
       ) : error ? (
-        <div className="rounded-card border border-red-200 bg-red-50 p-12 text-center text-red-700">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-12 text-center text-rose-700">
           {error}
         </div>
-      ) : documents.length === 0 ? (
-        <div className="rounded-card border border-dashed border-ink-300 bg-white p-12 text-center text-ink-500">
-          No documents yet. Upload one to get started.
+      ) : displayedDocuments.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-slate-500">
+          {searchQ || filter ? "No documents match the selected criteria." : "No documents yet. Upload one to get started."}
         </div>
       ) : (
-        <ul className="divide-y divide-ink-200 rounded-card border border-ink-200 bg-white">
-          {documents.map((doc) => (
+        <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          {displayedDocuments.map((doc) => (
             <li key={doc.id} className="px-5 py-4">
               <div className="flex items-center gap-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-teal-50 text-teal-600">

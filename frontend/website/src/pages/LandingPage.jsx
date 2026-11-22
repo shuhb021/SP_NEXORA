@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { FileText, Search, ListChecks, Clock } from "lucide-react";
+import { Search, ListChecks, Clock } from "lucide-react";
 import { Button } from "../components/Button";
 
 const pillars = [
@@ -23,24 +23,34 @@ const pillars = [
 export function LandingPage() {
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mx-auto max-w-2xl text-center">
-        <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-card bg-teal-600 text-white">
-          <FileText size={26} strokeWidth={2} />
+      <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-slate-950 p-1 shadow-lg ring-1 ring-slate-800">
+          <img
+            src="/orb_clean.png"
+            alt="SARAS AI Orb"
+            className="w-full h-full object-contain filter drop-shadow-[0_0_12px_rgba(56,189,248,0.7)] ares-orb-spin-slow"
+          />
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-ink-900">
-          Life admin, explained in plain English
+
+        <div className="mx-auto mb-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold uppercase tracking-widest shadow-xs">
+          AI-POWERED DOCUMENT & LIFE INTELLIGENCE
+        </div>
+
+        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight">
+          Beyond Information.<br />
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
+            Into Intelligence.
+          </span>
         </h1>
-        <p className="mt-4 text-lg leading-relaxed text-ink-600">
-          Upload a confusing document — an insurance denial, an eviction notice, a benefits
-          letter — and get a plain-English explanation, the deadline that matters, and exactly
-          what to do next. Every AI claim is traceable back to the exact sentence it came from.
+        <p className="mt-4 text-base sm:text-lg leading-relaxed text-slate-600 max-w-2xl mx-auto">
+          SARAS AI turns complex legal notices, bills, contracts, and bureaucracy into crystal-clear plain English, proactive deadline tracking, and concrete action plans with verified source citations.
         </p>
         <div className="mt-8 flex items-center justify-center gap-3">
           <Link to="/signup">
-            <Button>Sign up</Button>
+            <Button>Get Started Free</Button>
           </Link>
           <Link to="/login">
-            <Button variant="outline">Log in</Button>
+            <Button variant="outline">Sign In</Button>
           </Link>
         </div>
       </div>

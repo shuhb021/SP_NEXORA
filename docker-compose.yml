@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai_ojas_app
+    restart: always
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - MONGO_URI=mongodb://mongo:27017/ai_life_navigator
+      - JWT_SECRET=change_this_to_a_secure_jwt_secret_in_production
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - ORC_URL=http://orc:8000
+    depends_on:
+      - mongo
+    volumes:
+      - app_uploads:/app/uploads
+
+  mongo:
+    image: mongo:7.0
+    container_name: ai_ojas_mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  app_uploads:
+  mongo_data:
+

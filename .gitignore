@@ -47,8 +47,19 @@ pnpm-debug.log*
 lerna-debug.log*
 .metro-health-check*
 
+# Python virtual environments & bytecode
+.venv/
+*/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
 # Claude Code
 .claude/
+
+# Temporary and uploaded data files
+ORC/data/uploads/*
+!ORC/data/uploads/.gitkeep
 
 # Graphify (regenerable knowledge-graph build output + local venv)
 graphify-out/

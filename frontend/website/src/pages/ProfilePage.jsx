@@ -6,7 +6,7 @@ import { useAuth } from "../auth/AuthContext";
 import { getMe, updateMe, changePassword, deleteMe } from "../api/client";
 
 export function ProfilePage() {
-  const { user, updateUser, logout } = useAuth();
+  const { updateUser, logout } = useAuth();
   const navigate = useNavigate();
 
   const [isLoading, setIsLoading] = useState(true);
