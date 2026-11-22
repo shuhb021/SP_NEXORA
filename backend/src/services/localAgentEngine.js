@@ -72,23 +72,43 @@ function localAskAgent(document, question) {
 
   const glossaryMatch = findGlossaryMatch(glossary, question);
   if (glossaryMatch) {
-    return { agentId: "explainer", agentName: "Explainer agent", text: `"${glossaryMatch.term}" means: ${glossaryMatch.definition}`, citation: null };
+    const text = [
+      `### Direct Answer\n"${glossaryMatch.term}" means ${glossaryMatch.definition}.`,
+      `### Explanation of Applicable Policy Rules\nIn this policy document, this term defines specific contractual and administrative obligations.`,
+      `### Important Conditions\nThis definition must be interpreted strictly within the context and conditions of this policy.`,
+      `### Verified Source Citation\n- Policy Document — Section: Definitions & Glossary`
+    ].join("\n\n");
+    return { agentId: "explainer", agentName: "Explainer agent", text, citation: null };
   }
+
   const claim = findClaimMatch(claims, question);
   if (claim) {
+    const text = [
+      `### Direct Answer\nIn accordance with the retrieved policy document: ${claim.statement}`,
+      `### Explanation of Applicable Policy Rules\nThe governing policy clause establishes: "${claim.sourceText}"`,
+      `### Important Conditions\nEligibility and coverage are strictly conditional on fulfilling the parameters set forth in this clause.`,
+      `### Verified Source Citation\n- Policy Document — Paragraph ${claim.sourceParagraph || 1}, Line ${claim.sourceLine || 1}`
+    ].join("\n\n");
     return {
       agentId: "explainer",
       agentName: "Explainer agent",
-      text: claim.statement,
+      text,
       citation: { paragraph: claim.sourceParagraph, line: claim.sourceLine, sourceText: claim.sourceText },
     };
   }
-  // No confident match — say so instead of guessing. Returning an unrelated
-  // claim here would look like a real, cited answer to a different question.
+
+  // When retrieved context does not contain sufficient information (Strict RAG Rule 6):
+  const fallbackText = [
+    `### Direct Answer\nThe available policy document does not provide enough information to confirm this.`,
+    `### Explanation of Applicable Policy Rules\nNo relevant policy clause or verified record matching this specific situation was found in the indexed context.`,
+    `### Important Conditions\nStrict RAG grounding prevents generating answers without verified source policy content.`,
+    `### Verified Source Citation\n- No verified citation available.`
+  ].join("\n\n");
+
   return {
     agentId: "explainer",
     agentName: "Explainer agent",
-    text: "I can't find anything in this document that answers that. Right now I can reliably help with what a specific term means, your deadline, and what to do next — try rephrasing around one of those, or ask again once full document analysis is available.",
+    text: fallbackText,
     citation: null,
   };
 }

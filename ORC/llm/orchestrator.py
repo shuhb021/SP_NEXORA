@@ -5,11 +5,42 @@ from .ollama_client import OllamaClient
 from .gemini_fallback import GeminiFallbackClient
 from ..retrieval.citation_engine import CitationEngine
 
+STRICT_RAG_GROUNDING_RULES = """
+### STRICT RAG GROUNDING RULES
+
+1. Answer exclusively using retrieved policy content relevant to the customer's question.
+2. Never invent clause numbers, page numbers, policy conditions, deadlines, technical requirements or eligibility rules.
+3. Before answering, identify the exact policy clause that addresses the customer's situation.
+4. Ignore retrieved chunks that are unrelated to the customer's question, even if they belong to the same policy document.
+5. Every explanation and citation must be supported by the actual retrieved text.
+6. If the retrieved context does not contain sufficient information, explicitly state: "The available policy document does not provide enough information to confirm this."
+7. Never use unrelated clauses to fill missing information.
+8. Do not generate generic compliance instructions or action checklists unless explicitly requested.
+9. Prioritize answering the customer's question over explaining the entire policy.
+
+### RESPONSE STRUCTURE
+### Direct Answer
+[Direct conclusion answering the customer's actual question first, supported strictly by retrieved text]
+
+### Explanation of Applicable Policy Rules
+[Simple, customer-friendly breakdown of the relevant policy clause and conditions]
+
+### Available Options
+[Only include when multiple distinct options/conditions exist; otherwise omit this section]
+
+### Important Conditions
+[Highlight critical exceptions, deductions, deadlines, or eligibility conditions supported by retrieved text]
+
+### Verified Source Citation
+- [Document Title] — Clause [X], Page [Y]
+"""
+
 class LLMOrchestrator:
     """
     Multi-Agent LLM Orchestrator:
     Routes queries to Explainer, Requirements/Deadline, or Action-Planner agents,
-    grounds responses in retrieved evidence with exact citations, and manages Gemini fallback.
+    grounds responses strictly in retrieved evidence with exact citations,
+    and enforces the 9 Strict RAG Grounding Rules.
     """
 
     def __init__(self):
@@ -36,40 +67,23 @@ class LLMOrchestrator:
         agent_mode = forced_mode if forced_mode and forced_mode != "auto" else self.detect_agent_mode(question)
         evidence_text = self.citation_engine.format_evidence_prompt(citations)
 
-        # Build specialized system prompt per agent mode
-        if agent_mode == "explainer":
-            system_prompt = (
-                "You are an expert Document Intelligence Explainer Agent. "
-                "Your role is to translate complex technical standard clauses, legal terms, or administrative notices "
-                "into plain, accessible language without losing accuracy. "
-                "Every statement MUST be strictly grounded in the provided Evidence. "
-                "Always cite the relevant Clause Number and Page Number from the evidence."
-            )
-        elif agent_mode == "requirements_deadline":
-            system_prompt = (
-                "You are a Technical Requirements and Deadline Verification Agent. "
-                "Your role is to extract exact numerical tolerances, mandatory limits, standards conformance, "
-                "deadlines, and consequences. "
-                "Be strictly factual, precise, and quote the exact values and clause numbers."
-            )
-        elif agent_mode == "action_planner":
-            system_prompt = (
-                "You are an Action Planning Agent. "
-                "Your role is to synthesize the document requirements into a clear, actionable numbered checklist "
-                "of concrete next steps the user must take. "
-                "Highlight any deadlines, appeal steps, or required documentation grounded in the evidence."
-            )
-        else:
-            system_prompt = (
-                "You are an advanced Document Intelligence AI Assistant. "
-                "Answer the user query accurately and concisely using ONLY the provided Source Evidence. "
-                "Cite clause numbers and page numbers where applicable."
-            )
+        # Build specialized system prompt per agent mode with Critical Answer Generation Rules
+        role_desc = {
+            "explainer": "You are an expert Document Intelligence Explainer Agent translating complex clauses into plain, accessible language without losing accuracy.",
+            "requirements_deadline": "You are a Technical Requirements and Deadline Verification Agent extracting exact values, limits, deadlines, and policy conditions.",
+            "action_planner": "You are an Action Planning Agent synthesizing policy requirements into concrete, actionable options when requested.",
+            "general": "You are an advanced Document Intelligence AI Assistant grounding all answers strictly in source policy evidence."
+        }.get(agent_mode, "You are an advanced Document Intelligence AI Assistant.")
+
+        system_prompt = f"{role_desc}\n\n{STRICT_RAG_GROUNDING_RULES}"
 
         user_prompt = (
-            f"USER QUESTION:\n{question}\n\n"
+            f"CUSTOMER QUESTION:\n{question}\n\n"
             f"{evidence_text}\n\n"
-            f"INSTRUCTION: Provide a direct, grounded answer. Include clause and page references from the evidence above."
+            f"INSTRUCTION: Strictly follow the STRICT RAG GROUNDING RULES and RESPONSE STRUCTURE. "
+            f"Answer exclusively using the retrieved evidence above. Never invent facts, clauses, or conditions. "
+            f"Provide a direct conclusion first. If the evidence is insufficient, state: "
+            f"\"The available policy document does not provide enough information to confirm this.\""
         )
 
         # 1. Try local Ollama with existing Drive E model
@@ -124,27 +138,59 @@ class LLMOrchestrator:
         agent_mode: str
     ) -> str:
         if not citations:
-            return "No matching clauses or evidence found in the indexed documents for this query."
+            return (
+                "### Direct Answer\n"
+                "The available policy document does not provide enough information to confirm this.\n\n"
+                "### Explanation of Applicable Policy Rules\n"
+                "No matching policy clauses or documents were found in the retrieved evidence for this specific query.\n\n"
+                "### Important Conditions\n"
+                "Strict RAG grounding prevents generating answers without verified source policy content.\n\n"
+                "### Verified Source Citation\n"
+                "- No verified citation available."
+            )
 
-        top_citation = citations[0]
-        c_ref = f"Clause {top_citation.clause_number}" if top_citation.clause_number else "Section"
-        p_ref = f"Page {top_citation.page_number}"
+        top = citations[0]
+        c_ref = f"Clause {top.clause_number}" if top.clause_number else "Section"
+        p_ref = f"Page {top.page_number}"
+        doc_title = top.document_title or "Policy Document"
 
-        if agent_mode == "action_planner":
-            lines = [
-                f"Action checklist based on {top_citation.document_title} ({c_ref}, {p_ref}):",
-                f"1. Review the requirement: \"{top_citation.source_text}\"",
-                f"2. Verify compliance against standard {top_citation.standard_or_doc_num or 'requirements'}.",
-                "3. Ensure all relevant documentation and verification forms are filed before deadline."
+        # 1. Direct answer concluding the query first
+        direct_conclusion = (
+            f"In accordance with {doc_title} ({c_ref}), the policy explicitly establishes: "
+            f"{top.source_text.strip()}"
+        )
+
+        # 2. Explanation of applicable policy rules in simple terms
+        explanation = (
+            f"Under {doc_title}, {c_ref} directly addresses your inquiry. "
+            f"This rule mandates that: \"{top.source_text.strip()}\"."
+        )
+
+        # 3. Available options (only when multiple distinct conditions exist)
+        options_block = ""
+        if len(citations) > 1:
+            options_lines = [
+                f"- Primary Condition ({c_ref}): Satisfy the baseline requirement (\"{top.source_text.strip()}\")."
             ]
-            return "\n".join(lines)
-        elif agent_mode == "requirements_deadline":
-            return (
-                f"According to {top_citation.document_title} ({c_ref}, {p_ref}):\n"
-                f"Requirement: \"{top_citation.source_text}\""
-            )
-        else:
-            return (
-                f"Based on {top_citation.document_title} ({c_ref}, {p_ref}):\n"
-                f"\"{top_citation.source_text}\""
-            )
+            for i, c in enumerate(citations[1:3]):
+                c_sub = f"Clause {c.clause_number}" if c.clause_number else "Related Clause"
+                options_lines.append(f"- Secondary Condition ({c_sub}, Page {c.page_number}): \"{c.source_text.strip()}\".")
+            options_block = "### Available Options\n" + "\n".join(options_lines) + "\n\n"
+
+        # 4. Important conditions
+        conditions = (
+            f"Eligibility is conditional upon strict compliance with {c_ref}. "
+            f"All stated parameters must be satisfied in accordance with {top.standard_or_doc_num or 'governing standards'}."
+        )
+
+        # 5. Verified Source Citation
+        citation_lines = [f"- {c.document_title} — Clause {c.clause_number or 'N/A'}, Page {c.page_number}" for c in citations[:3]]
+        citations_text = "\n".join(citation_lines)
+
+        return (
+            f"### Direct Answer\n{direct_conclusion}\n\n"
+            f"### Explanation of Applicable Policy Rules\n{explanation}\n\n"
+            f"{options_block}"
+            f"### Important Conditions\n{conditions}\n\n"
+            f"### Verified Source Citation\n{citations_text}"
+        )

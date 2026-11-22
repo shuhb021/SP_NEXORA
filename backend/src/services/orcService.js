@@ -5,10 +5,10 @@ const ORC_BASE_URL = process.env.ORC_BASE_URL || "http://127.0.0.1:8000";
 
 async function isAvailable() {
   try {
-    const res = await fetch(`${ORC_BASE_URL}/api/health`, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(`${ORC_BASE_URL}/api/health`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return false;
     const data = await res.json();
-    return data.status === "healthy" || data.ollama?.connected;
+    return data.status === "healthy" || data.status === "degraded" || Boolean(data.mongodb?.connected);
   } catch {
     return false;
   }

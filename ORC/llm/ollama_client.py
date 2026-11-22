@@ -1,5 +1,6 @@
 import httpx
 import json
+import time
 from typing import Dict, Any, List, Optional
 from ..config import settings
 
@@ -14,11 +15,18 @@ class OllamaClient:
         self.preferred_model = settings.OLLAMA_MODEL
         self._active_model: Optional[str] = None
         self._available_models: List[str] = []
+        self._last_refresh_time: float = 0.0
+        self._refresh_ttl: float = 15.0
         self._refresh_models()
 
-    def _refresh_models(self) -> List[str]:
+    def _refresh_models(self, force: bool = False) -> List[str]:
+        now = time.time()
+        if not force and (now - self._last_refresh_time) < self._refresh_ttl:
+            return self._available_models
+
+        self._last_refresh_time = now
         try:
-            with httpx.Client(timeout=3.0) as client:
+            with httpx.Client(timeout=httpx.Timeout(connect=0.5, read=1.0, write=1.0, pool=0.5)) as client:
                 res = client.get(f"{self.base_url}/api/tags")
                 if res.status_code == 200:
                     data = res.json()
@@ -33,7 +41,7 @@ class OllamaClient:
                         self._active_model = self._available_models[0]
                     return self._available_models
         except Exception:
-            pass
+            self._available_models = []
         return self._available_models
 
     def is_available(self) -> bool:

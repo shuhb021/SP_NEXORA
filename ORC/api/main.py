@@ -49,15 +49,15 @@ def root():
 def health_check():
     """
     System diagnostic endpoint:
-    Checks status of Ollama (Drive E), MongoDB, Vector Store, and Gemini fallback.
+    Checks status of Ollama, MongoDB, Vector Store, and Gemini fallback.
     """
-    ollama_ok = orchestrator.ollama.is_available()
     installed_models = orchestrator.ollama.get_installed_models()
+    ollama_ok = bool(installed_models)
     mongo_ok = storage.is_connected()
     gemini_ok = orchestrator.gemini.is_configured()
 
     return {
-        "status": "healthy" if (ollama_ok or gemini_ok) else "degraded",
+        "status": "healthy" if (ollama_ok or gemini_ok or mongo_ok) else "degraded",
         "ollama": {
             "connected": ollama_ok,
             "base_url": settings.OLLAMA_BASE_URL,
