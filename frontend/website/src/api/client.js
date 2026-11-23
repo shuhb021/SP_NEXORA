@@ -97,8 +97,16 @@ export function updateActionPlan(id, actionPlan) {
   return request(`/documents/${id}/plan`, { method: "PATCH", body: { actionPlan } });
 }
 
-export function askAgent(id, question) {
-  return request(`/documents/${id}/ask`, { method: "POST", body: { question } });
+export function askAgent(id, question, windowId) {
+  return request(`/documents/${id}/ask`, { method: "POST", body: { question, windowId } });
+}
+
+export function getTokenStatus(windowId) {
+  return request(`/documents/token-status${windowId ? `?windowId=${encodeURIComponent(windowId)}` : ""}`);
+}
+
+export function requestLimit(note) {
+  return request("/documents/request-limit", { method: "POST", body: { note } });
 }
 
 export function deleteDocument(id) {

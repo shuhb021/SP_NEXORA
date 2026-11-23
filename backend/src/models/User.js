@@ -9,6 +9,12 @@ const userSchema = new mongoose.Schema({
   // shouldn't be enough to reset anyone's password.
   resetTokenHash: { type: String, default: null },
   resetTokenExpires: { type: Date, default: null },
+  role: { type: String, enum: ["user", "admin"], default: "user" },
+  totalTokensUsed: { type: Number, default: 0 },
+  totalTokenLimit: { type: Number, default: 550000 }, // 550K tokens default per user ID across all windows
+  limitRequestStatus: { type: String, enum: ["none", "pending", "approved", "rejected"], default: "none" },
+  limitRequestedAt: { type: Date, default: null },
+  limitRequestNote: { type: String, default: null },
 }, { timestamps: true });
 
 module.exports = mongoose.model("User", userSchema);

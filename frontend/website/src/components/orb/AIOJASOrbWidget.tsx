@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Minus, X, Send, RotateCcw } from 'lucide-react';
+import { Minus, X, Send, RotateCcw, PlusCircle, ShieldAlert, Cpu } from 'lucide-react';
 import {
   OjasAssistantAdapter,
   OjasChatMessage,
   OrbState,
+  TokenUsageData,
 } from '../../types/ojas';
 import { AIOJASOrb } from './AIOJASOrb';
 import { ChatMessage } from './ChatMessage';
@@ -45,6 +46,17 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
   const [orbState, setOrbState] = useState<OrbState>('idle');
   const [input, setInput] = useState('');
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const [windowId, setWindowId] = useState<string>(() => 'win_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  const [tokenUsage, setTokenUsage] = useState<TokenUsageData>({
+    windowTokensUsed: 0,
+    windowTokenLimit: 100000,
+    totalTokensUsed: 0,
+    totalTokenLimit: 550000,
+    limitRequestStatus: 'none',
+  });
+  const [isRequestingLimit, setIsRequestingLimit] = useState(false);
+  const [adminRequestSuccess, setAdminRequestSuccess] = useState<string | null>(null);
+
   const [messages, setMessages] = useState<OjasChatMessage[]>([
     {
       id: 'welcome-msg',
@@ -62,8 +74,14 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
   useEffect(() => {
     if (isOpen) {
       listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      // Fetch fresh token status
+      adapter.getTokenStatus?.(windowId).then((status) => {
+        if (status) {
+          setTokenUsage((prev) => ({ ...prev, ...status }));
+        }
+      }).catch(() => null);
     }
-  }, [messages, isOpen]);
+  }, [messages, isOpen, windowId, adapter]);
 
   useEffect(() => {
     return () => {
@@ -71,9 +89,54 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
     };
   }, [adapter]);
 
+  const startNewWindow = () => {
+    const nextWinId = 'win_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    setWindowId(nextWinId);
+    setMessages([
+      {
+        id: `welcome-${Date.now()}`,
+        role: 'assistant',
+        content: `Started a fresh conversation window (100K token context). How can I assist you?`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
+    setTokenUsage((prev) => ({
+      ...prev,
+      windowTokensUsed: 0,
+      isWindowLimitReached: false,
+      windowId: nextWinId,
+    }));
+  };
+
+  const handleRequestAdminLimit = async () => {
+    if (!adapter.requestAdminLimit || isRequestingLimit) return;
+    setIsRequestingLimit(true);
+    try {
+      await adapter.requestAdminLimit('User reached 550K token quota limit across all windows.');
+      setTokenUsage((prev) => ({ ...prev, limitRequestStatus: 'pending' }));
+      setAdminRequestSuccess('Limit request submitted to Administrator! Awaiting new limit assignment.');
+    } catch {
+      setAdminRequestSuccess('Could not submit request. Please try again.');
+    } finally {
+      setIsRequestingLimit(false);
+    }
+  };
+
+  const isTotalLimitReached = (tokenUsage.totalTokensUsed || 0) >= (tokenUsage.totalTokenLimit ?? 550000);
+  const isWindowLimitReached = (tokenUsage.windowTokensUsed || 0) >= (tokenUsage.windowTokenLimit ?? 100000);
+
   const sendPrompt = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed || orbState === 'thinking' || orbState === 'processing') return;
+
+    if (isTotalLimitReached) {
+      alert("Total token limit of 550,000 tokens reached across all windows. Please wait for an administrator to assign a new limit.");
+      return;
+    }
+    if (isWindowLimitReached) {
+      alert("Window limit of 100,000 tokens reached for this window. Please click 'Start New Window' to continue.");
+      return;
+    }
 
     const now = new Date().toLocaleTimeString([], {
       hour: '2-digit',
@@ -94,12 +157,17 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
     setOrbState('thinking');
 
     try {
-      const response = await adapter.sendMessage(trimmed, nextHistory);
+      const response = await adapter.sendMessage(trimmed, nextHistory, windowId);
+      if (response.tokenUsage) {
+        setTokenUsage(response.tokenUsage);
+      }
+
       const aiMsg: OjasChatMessage = {
         id: `ai-${Date.now()}`,
         role: 'assistant',
         content: response.reply,
         citations: response.citations,
+        tokenUsage: response.tokenUsage,
         timestamp: new Date().toLocaleTimeString([], {
           hour: '2-digit',
           minute: '2-digit',
@@ -199,6 +267,15 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
             <div className="flex items-center gap-1">
               <button
                 type="button"
+                onClick={startNewWindow}
+                title="Start New Conversation Window (100K Token Limit)"
+                aria-label="Start new conversation window"
+                className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition"
+              >
+                <PlusCircle className="w-4 h-4 text-cyan-400" />
+              </button>
+              <button
+                type="button"
                 onClick={() => setOpen(false)}
                 title="Minimize"
                 aria-label="Minimize assistant panel"
@@ -221,6 +298,66 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Token Tracking Status Pill */}
+          <div className="px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-slate-300 flex items-center justify-between text-[11px]">
+            <div className="flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Window: <strong className={isWindowLimitReached ? 'text-rose-400' : 'text-slate-100'}>{(tokenUsage.windowTokensUsed || 0).toLocaleString()}</strong> / 100K</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span>Account Total: <strong className={isTotalLimitReached ? 'text-rose-400' : 'text-slate-100'}>{(tokenUsage.totalTokensUsed || 0).toLocaleString()}</strong> / 550K</span>
+            </div>
+          </div>
+
+          {/* Window Limit (100K) Alert Banner */}
+          {isWindowLimitReached && !isTotalLimitReached && (
+            <div className="bg-amber-50 border-b border-amber-200 px-3 py-2 flex items-center justify-between text-xs text-amber-900">
+              <div className="flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                <span>100K context window limit reached.</span>
+              </div>
+              <button
+                type="button"
+                onClick={startNewWindow}
+                className="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-medium text-xs transition"
+              >
+                New Window
+              </button>
+            </div>
+          )}
+
+          {/* Total Account Limit (550K) Alert Banner */}
+          {isTotalLimitReached && (
+            <div className="bg-rose-50 border-b border-rose-200 px-3 py-2.5 flex flex-col gap-1.5 text-xs text-rose-900">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 font-semibold">
+                  <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                  <span>550K Token Limit Reached</span>
+                </div>
+                {tokenUsage.limitRequestStatus === 'pending' ? (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-medium text-[11px]">
+                    Admin Request Pending
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleRequestAdminLimit}
+                    disabled={isRequestingLimit}
+                    className="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs transition disabled:opacity-50"
+                  >
+                    {isRequestingLimit ? 'Submitting...' : 'Request Admin New Limit'}
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-rose-700 leading-tight">
+                All windows total limit of 550K tokens reached. Contact admin to assign a new quota limit.
+              </p>
+              {adminRequestSuccess && (
+                <p className="text-[11px] text-emerald-700 font-medium">{adminRequestSuccess}</p>
+              )}
+            </div>
+          )}
 
           <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-white">
             {messages.map((msg) => (
@@ -275,13 +412,20 @@ export const AIOJASOrbWidget: React.FC<AIOJASOrbWidgetProps> = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask NEXAURA about your documents or deadlines..."
-              className="flex-1 h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              disabled={isTotalLimitReached || isWindowLimitReached}
+              placeholder={
+                isTotalLimitReached
+                  ? "550K limit reached • Awaiting Admin assignment"
+                  : isWindowLimitReached
+                  ? "100K window limit reached • Start a new window"
+                  : "Ask NEXAURA about your documents or deadlines..."
+              }
+              className="flex-1 h-10 px-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-400"
             />
 
             <button
               type="submit"
-              disabled={!input.trim() || orbState === 'thinking'}
+              disabled={!input.trim() || orbState === 'thinking' || isTotalLimitReached || isWindowLimitReached}
               aria-label="Send message"
               className="h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white flex items-center justify-center transition"
             >

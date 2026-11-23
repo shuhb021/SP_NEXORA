@@ -62,6 +62,11 @@ class DocumentMetadata(BaseModel):
     quality_report: Optional[QualityReport] = None
     model_used: Optional[str] = None
 
+class TokenUsage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
+
 class GroundedAnswer(BaseModel):
     answer: str
     citations: List[CitationModel] = Field(default_factory=list)
@@ -69,16 +74,19 @@ class GroundedAnswer(BaseModel):
     model_name: str
     fallback_used: bool = False
     confidence: float = 1.0
+    token_usage: Optional[TokenUsage] = None
 
 class ChatQueryRequest(BaseModel):
     question: str
     document_id: Optional[str] = None  # None searches all active documents
     agent_mode: Optional[Literal["auto", "explainer", "requirements", "action_plan"]] = "auto"
+    window_id: Optional[str] = None
 
 class ChatQueryResponse(BaseModel):
     query: str
     answer: GroundedAnswer
     latency_ms: float
+    token_usage: Optional[TokenUsage] = None
 
 class VoiceQueryRequest(BaseModel):
     document_id: Optional[str] = None

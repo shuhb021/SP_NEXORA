@@ -1,6 +1,6 @@
 import re
 from typing import List, Dict, Any, Optional
-from ..models.schemas import GroundedAnswer, CitationModel
+from ..models.schemas import GroundedAnswer, CitationModel, TokenUsage
 from .ollama_client import OllamaClient
 from .gemini_fallback import GeminiFallbackClient
 from ..retrieval.citation_engine import CitationEngine
@@ -94,13 +94,20 @@ class LLMOrchestrator:
         )
 
         if ollama_res["success"] and ollama_res["response"].strip():
+            usage_dict = ollama_res.get("token_usage") or {}
+            tok_usage = TokenUsage(
+                prompt_tokens=usage_dict.get("prompt_tokens", 0),
+                completion_tokens=usage_dict.get("completion_tokens", 0),
+                total_tokens=usage_dict.get("total_tokens", 0)
+            )
             return GroundedAnswer(
                 answer=ollama_res["response"].strip(),
                 citations=citations,
                 agent_used=agent_mode,
                 model_name=ollama_res["model"],
                 fallback_used=False,
-                confidence=0.95
+                confidence=0.95,
+                token_usage=tok_usage
             )
 
         # 2. Try Gemini fallback if Ollama was unreachable or empty
@@ -111,24 +118,38 @@ class LLMOrchestrator:
                 temperature=0.2
             )
             if gemini_res["success"] and gemini_res["response"].strip():
+                usage_dict = gemini_res.get("token_usage") or {}
+                tok_usage = TokenUsage(
+                    prompt_tokens=usage_dict.get("prompt_tokens", 0),
+                    completion_tokens=usage_dict.get("completion_tokens", 0),
+                    total_tokens=usage_dict.get("total_tokens", 0)
+                )
                 return GroundedAnswer(
                     answer=gemini_res["response"].strip(),
                     citations=citations,
                     agent_used=agent_mode,
                     model_name=gemini_res["model"],
                     fallback_used=True,
-                    confidence=0.92
+                    confidence=0.92,
+                    token_usage=tok_usage
                 )
 
         # 3. Rule-based extraction fallback if LLMs unavailable
         fallback_answer = self._generate_rule_based_answer(question, citations, agent_mode)
+        est_prompt_tokens = max(1, len(user_prompt) // 4)
+        est_completion_tokens = max(1, len(fallback_answer) // 4)
         return GroundedAnswer(
             answer=fallback_answer,
             citations=citations,
             agent_used=agent_mode,
             model_name="rule_based_fallback",
             fallback_used=True,
-            confidence=0.80
+            confidence=0.80,
+            token_usage=TokenUsage(
+                prompt_tokens=est_prompt_tokens,
+                completion_tokens=est_completion_tokens,
+                total_tokens=est_prompt_tokens + est_completion_tokens
+            )
         )
 
     def _generate_rule_based_answer(

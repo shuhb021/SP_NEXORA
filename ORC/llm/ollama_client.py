@@ -75,7 +75,8 @@ class OllamaClient:
             "prompt": prompt,
             "stream": False,
             "options": {
-                "temperature": temperature
+                "temperature": temperature,
+                "num_ctx": settings.CONTEXT_WINDOW_TOKEN_LIMIT
             }
         }
 
@@ -93,10 +94,17 @@ class OllamaClient:
                 )
                 if response.status_code == 200:
                     data = response.json()
+                    prompt_tokens = data.get("prompt_eval_count") or max(1, len(prompt) // 4)
+                    completion_tokens = data.get("eval_count") or max(1, len(data.get("response", "")) // 4)
                     return {
                         "success": True,
                         "response": data.get("response", ""),
                         "model": target_model,
+                        "token_usage": {
+                            "prompt_tokens": prompt_tokens,
+                            "completion_tokens": completion_tokens,
+                            "total_tokens": prompt_tokens + completion_tokens
+                        },
                         "error": None
                     }
                 else:

@@ -169,6 +169,7 @@ async function askAgent({ document, question }) {
       : null,
     modelName: answer.model_name,
     fallbackUsed: answer.fallback_used,
+    tokenUsage: data.token_usage || answer.token_usage || null,
   };
 }
 

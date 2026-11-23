@@ -7,6 +7,7 @@ const fs = require("node:fs");
 const { connectDB } = require("./db");
 const authRoutes = require("./routes/auth");
 const documentsRoutes = require("./routes/documents");
+const adminRoutes = require("./routes/admin");
 const gemini = require("./services/gemini");
 const orcService = require("./services/orcService");
 
@@ -36,11 +37,12 @@ if (fs.existsSync(frontendDist)) {
 
 app.use("/auth", authRoutes);
 app.use("/documents", documentsRoutes);
+app.use("/admin", adminRoutes);
 
 // Fallback SPA catch-all for any unmatched GET route
 if (fs.existsSync(frontendDist)) {
   app.use((req, res, next) => {
-    if (req.method === "GET" && !req.path.startsWith("/auth") && !req.path.startsWith("/documents")) {
+    if (req.method === "GET" && !req.path.startsWith("/auth") && !req.path.startsWith("/documents") && !req.path.startsWith("/admin")) {
       return res.sendFile(path.join(frontendDist, "index.html"));
     }
     next();

@@ -45,6 +45,10 @@ class Settings(BaseModel):
     HYBRID_DENSE_WEIGHT: float = float(os.getenv("HYBRID_DENSE_WEIGHT", "0.6"))
     HYBRID_SPARSE_WEIGHT: float = float(os.getenv("HYBRID_SPARSE_WEIGHT", "0.4"))
 
+    # Token Limits
+    CONTEXT_WINDOW_TOKEN_LIMIT: int = int(os.getenv("CONTEXT_WINDOW_TOKEN_LIMIT", "100000"))  # 100K token limit for 1 window
+    USER_TOTAL_TOKEN_LIMIT: int = int(os.getenv("USER_TOTAL_TOKEN_LIMIT", "550000"))          # 550K token limit per user ID across all windows
+
 settings = Settings()
 
 # Ensure directories exist

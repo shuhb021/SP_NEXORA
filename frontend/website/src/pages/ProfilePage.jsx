@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { UserCircle, KeyRound, Trash2 } from "lucide-react";
+import { UserCircle, KeyRound, Trash2, Cpu, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { Button } from "../components/Button";
 import { useAuth } from "../auth/AuthContext";
-import { getMe, updateMe, changePassword, deleteMe } from "../api/client";
+import { getMe, updateMe, changePassword, deleteMe, requestLimit } from "../api/client";
 
 export function ProfilePage() {
   const { updateUser, logout } = useAuth();
@@ -27,6 +27,15 @@ export function ProfilePage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
 
+  const [tokenMetrics, setTokenMetrics] = useState({
+    totalTokensUsed: 0,
+    totalTokenLimit: 550000,
+    role: "user",
+    limitRequestStatus: "none",
+  });
+  const [isRequestingLimit, setIsRequestingLimit] = useState(false);
+  const [limitReqMsg, setLimitReqMsg] = useState(null);
+
   useEffect(() => {
     let cancelled = false;
     getMe()
@@ -34,6 +43,12 @@ export function ProfilePage() {
         if (cancelled) return;
         setEmail(data.email);
         setName(data.name || "");
+        setTokenMetrics({
+          totalTokensUsed: data.totalTokensUsed || 0,
+          totalTokenLimit: data.totalTokenLimit ?? 550000,
+          role: data.role || "user",
+          limitRequestStatus: data.limitRequestStatus || "none",
+        });
       })
       .catch((err) => {
         if (!cancelled) setLoadError(err.message || "Failed to load your profile.");
@@ -45,6 +60,20 @@ export function ProfilePage() {
       cancelled = true;
     };
   }, []);
+
+  const handleRequestLimit = async () => {
+    if (isRequestingLimit) return;
+    setIsRequestingLimit(true);
+    try {
+      await requestLimit("User requested limit increase from profile.");
+      setTokenMetrics((prev) => ({ ...prev, limitRequestStatus: "pending" }));
+      setLimitReqMsg({ type: "success", text: "Limit increase request sent to Administrator!" });
+    } catch (e) {
+      setLimitReqMsg({ type: "error", text: "Failed to submit request." });
+    } finally {
+      setIsRequestingLimit(false);
+    }
+  };
 
   const handleSaveName = async (e) => {
     e.preventDefault();
@@ -143,6 +172,120 @@ export function ProfilePage() {
           {isSavingName ? "Saving…" : "Save name"}
         </Button>
       </form>
+
+      {/* Token Usage & Quotas Card */}
+      <div className="mb-6 rounded-card border border-ink-200 bg-white p-6 shadow-xs">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Cpu size={18} className="text-teal-600" />
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-500">
+              AI Token Limits & Context Window
+            </h2>
+          </div>
+          <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700">
+            Account ID Quota
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div className="rounded-xl border border-ink-100 bg-ink-50/50 p-4">
+            <p className="text-xs font-medium text-ink-500 mb-1">Single Window Context Limit</p>
+            <p className="text-xl font-bold text-ink-900">100,000 <span className="text-xs font-normal text-ink-500">tokens / window</span></p>
+            <p className="text-[11px] text-ink-400 mt-1">Maximum active context capacity for 1 conversation session.</p>
+          </div>
+
+          <div className="rounded-xl border border-ink-100 bg-ink-50/50 p-4">
+            <p className="text-xs font-medium text-ink-500 mb-1">All Windows Total Limit (Per ID)</p>
+            <p className="text-xl font-bold text-ink-900">
+              {(tokenMetrics.totalTokenLimit ?? 550000).toLocaleString()}{" "}
+              <span className="text-xs font-normal text-ink-500">tokens total</span>
+            </p>
+            <p className="text-[11px] text-ink-400 mt-1">Cumulative quota across all conversation windows.</p>
+          </div>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="mb-4">
+          <div className="flex justify-between text-xs font-medium text-ink-700 mb-1.5">
+            <span>Consumed Tokens: {(tokenMetrics.totalTokensUsed || 0).toLocaleString()}</span>
+            <span>
+              {Math.min(
+                100,
+                Math.round(((tokenMetrics.totalTokensUsed || 0) / (tokenMetrics.totalTokenLimit || 550000)) * 100)
+              )}
+              % of limit
+            </span>
+          </div>
+          <div className="w-full bg-ink-200 rounded-full h-2.5 overflow-hidden">
+            <div
+              className={`h-2.5 rounded-full transition-all ${
+                (tokenMetrics.totalTokensUsed || 0) >= (tokenMetrics.totalTokenLimit || 550000)
+                  ? "bg-red-600"
+                  : (tokenMetrics.totalTokensUsed || 0) >= (tokenMetrics.totalTokenLimit || 550000) * 0.8
+                  ? "bg-amber-500"
+                  : "bg-teal-600"
+              }`}
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(((tokenMetrics.totalTokensUsed || 0) / (tokenMetrics.totalTokenLimit || 550000)) * 100)
+                )}%`,
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Status / Admin Request Action */}
+        {(tokenMetrics.totalTokensUsed || 0) >= (tokenMetrics.totalTokenLimit || 550000) ? (
+          <div className="rounded-lg bg-rose-50 border border-rose-200 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-1.5 font-semibold text-xs text-rose-900">
+                <ShieldAlert size={15} className="text-rose-600 shrink-0" />
+                <span>550K Total Token Limit Reached</span>
+              </div>
+              <p className="text-xs text-rose-700 mt-0.5">
+                Your account has reached its 550K token quota. You must request an administrator to assign a new limit.
+              </p>
+            </div>
+            {tokenMetrics.limitRequestStatus === "pending" ? (
+              <span className="shrink-0 px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-medium text-xs text-center">
+                Request Pending Admin Assignment
+              </span>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={handleRequestLimit}
+                disabled={isRequestingLimit}
+                className="shrink-0 bg-rose-600 hover:bg-rose-700 text-xs py-1.5"
+              >
+                {isRequestingLimit ? "Submitting..." : "Request Admin for New Limit"}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between text-xs text-ink-500">
+            <span>Status: <strong className="text-teal-700 font-medium">Quota Active</strong></span>
+            {tokenMetrics.limitRequestStatus === "pending" ? (
+              <span className="text-amber-700 font-medium">New Limit Request Pending Admin Review</span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleRequestLimit}
+                disabled={isRequestingLimit}
+                className="text-teal-700 hover:underline font-medium"
+              >
+                {isRequestingLimit ? "Sending..." : "Request Limit Increase from Admin"}
+              </button>
+            )}
+          </div>
+        )}
+
+        {limitReqMsg && (
+          <p className={`mt-3 text-xs ${limitReqMsg.type === "success" ? "text-teal-700" : "text-red-700"}`}>
+            {limitReqMsg.text}
+          </p>
+        )}
+      </div>
 
       {/* Change password */}
       <form onSubmit={handleChangePassword} className="mb-6 rounded-card border border-ink-200 bg-white p-6">

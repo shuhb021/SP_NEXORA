@@ -35,6 +35,18 @@ export interface OjasDeadline {
   status: 'upcoming' | 'due_soon' | 'overdue' | 'completed';
 }
 
+export interface TokenUsageData {
+  exchangeTokens?: number;
+  windowTokensUsed: number;
+  windowTokenLimit: number;
+  totalTokensUsed: number;
+  totalTokenLimit: number;
+  limitRequestStatus?: 'none' | 'pending' | 'approved' | 'rejected';
+  requiresAdminAssignment?: boolean;
+  isWindowLimitReached?: boolean;
+  windowId?: string;
+}
+
 export interface OjasChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
@@ -42,18 +54,26 @@ export interface OjasChatMessage {
   timestamp: string;
   citations?: Array<{ title: string; documentId?: string; page?: number }>;
   isError?: boolean;
+  tokenUsage?: TokenUsageData;
 }
 
 export interface OjasAssistantAdapter {
   sendMessage: (
     message: string,
-    history: OjasChatMessage[]
+    history: OjasChatMessage[],
+    windowId?: string
   ) => Promise<{
     reply: string;
     citations?: Array<{ title: string; documentId?: string; page?: number }>;
+    tokenUsage?: TokenUsageData;
+    error?: string;
+    requiresAdminAssignment?: boolean;
+    isWindowLimitReached?: boolean;
   }>;
   startVoiceListening?: () => Promise<void>;
   stopVoiceListening?: () => Promise<string | void>;
   speakText?: (text: string) => Promise<void>;
   stopSpeaking?: () => void;
+  getTokenStatus?: (windowId?: string) => Promise<TokenUsageData>;
+  requestAdminLimit?: (note?: string) => Promise<any>;
 }

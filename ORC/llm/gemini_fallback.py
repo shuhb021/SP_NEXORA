@@ -52,10 +52,18 @@ class GeminiFallbackClient:
                     candidates = data.get("candidates", [])
                     if candidates:
                         text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                        usage_meta = data.get("usageMetadata", {})
+                        prompt_tokens = usage_meta.get("promptTokenCount") or max(1, len(prompt) // 4)
+                        completion_tokens = usage_meta.get("candidatesTokenCount") or max(1, len(text) // 4)
                         return {
                             "success": True,
                             "response": text,
                             "model": self.model,
+                            "token_usage": {
+                                "prompt_tokens": prompt_tokens,
+                                "completion_tokens": completion_tokens,
+                                "total_tokens": prompt_tokens + completion_tokens
+                            },
                             "error": None
                         }
                 return {

@@ -57,5 +57,6 @@ async def ask_question(request: ChatQueryRequest):
     return ChatQueryResponse(
         query=query,
         answer=answer,
-        latency_ms=latency_ms
+        latency_ms=latency_ms,
+        token_usage=answer.token_usage
     )

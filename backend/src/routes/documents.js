@@ -7,6 +7,13 @@ const { requireAuth } = require("../middleware/auth");
 const gemini = require("../services/gemini");
 const orcService = require("../services/orcService");
 const { localAskAgent } = require("../services/localAgentEngine");
+const {
+  checkTokenLimits,
+  recordTokenUsage,
+  requestAdminNewLimit,
+  WINDOW_TOKEN_LIMIT,
+  USER_TOTAL_TOKEN_LIMIT,
+} = require("../services/tokenManager");
 
 const router = express.Router();
 
@@ -189,14 +196,63 @@ router.patch("/:id/plan", async (req, res) => {
   res.json(serializeDocument(doc));
 });
 
+// Token status and limit management
+router.get("/token-status", async (req, res) => {
+  try {
+    const { windowId } = req.query;
+    const limitCheck = await checkTokenLimits({ userId: req.userId, windowId: windowId ? String(windowId) : undefined });
+    res.json({
+      totalTokensUsed: limitCheck.totalTokensUsed,
+      totalTokenLimit: limitCheck.totalTokenLimit,
+      windowTokensUsed: limitCheck.windowTokensUsed,
+      windowTokenLimit: limitCheck.windowTokenLimit,
+      windowId: limitCheck.windowId,
+      limitRequestStatus: limitCheck.limitRequestStatus,
+      isTotalLimitExceeded: limitCheck.totalTokensUsed >= limitCheck.totalTokenLimit,
+      isWindowLimitExceeded: limitCheck.windowTokensUsed >= limitCheck.windowTokenLimit,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/request-limit", async (req, res) => {
+  try {
+    const { note } = req.body;
+    const result = await requestAdminNewLimit({ userId: req.userId, note });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.post("/chat", async (req, res) => {
-  const { message, question, documentId } = req.body;
+  const { message, question, documentId, windowId } = req.body;
   const q = (question || message || "").trim();
   if (!q) {
     return res.status(400).json({ error: "message or question is required" });
   }
 
   try {
+    // 1. Enforce Token Limits (100K per window, 550K per user ID)
+    const limitCheck = await checkTokenLimits({ userId: req.userId, windowId });
+    if (!limitCheck.allowed) {
+      return res.status(403).json({
+        error: limitCheck.reason,
+        message: limitCheck.message,
+        reply: limitCheck.message,
+        citations: [],
+        totalTokensUsed: limitCheck.totalTokensUsed,
+        totalTokenLimit: limitCheck.totalTokenLimit,
+        windowTokensUsed: limitCheck.windowTokensUsed,
+        windowTokenLimit: limitCheck.windowTokenLimit,
+        limitRequestStatus: limitCheck.limitRequestStatus,
+        requiresAdminAssignment: Boolean(limitCheck.requiresAdminAssignment),
+        isWindowLimitReached: Boolean(limitCheck.isWindowLimitReached),
+        windowId: limitCheck.windowId,
+      });
+    }
+
     const docs = await Document.find({ userId: req.userId }).sort({ createdAt: -1 });
 
     if (!docs || docs.length === 0) {
@@ -256,11 +312,21 @@ router.post("/chat", async (req, res) => {
       });
     }
 
+    // 2. Record Token Consumption (Updates 1-window and per-ID cumulative totals)
+    const tokenRecord = await recordTokenUsage({
+      userId: req.userId,
+      windowId: limitCheck.windowId,
+      promptText: q,
+      replyText: reply,
+      explicitUsage: answer?.tokenUsage,
+    });
+
     return res.json({
       reply,
       citations,
       agentId: answer?.agentId || "explainer",
       agentName: answer?.agentName || "NEXAURA Assistant",
+      tokenUsage: tokenRecord,
     });
   } catch (err) {
     console.error("Chat endpoint error:", err.message);
@@ -272,26 +338,66 @@ router.post("/chat", async (req, res) => {
 });
 
 router.post("/:id/ask", async (req, res) => {
-  const { question } = req.body;
-  if (!question || typeof question !== "string") {
+  const { question, windowId } = req.body;
+  const q = (question || "").trim();
+  if (!q || typeof q !== "string") {
     return res.status(400).json({ error: "question is required" });
   }
+
+  // 1. Enforce Token Limits
+  const limitCheck = await checkTokenLimits({ userId: req.userId, windowId });
+  if (!limitCheck.allowed) {
+    return res.status(403).json({
+      error: limitCheck.reason,
+      text: limitCheck.message,
+      message: limitCheck.message,
+      totalTokensUsed: limitCheck.totalTokensUsed,
+      totalTokenLimit: limitCheck.totalTokenLimit,
+      windowTokensUsed: limitCheck.windowTokensUsed,
+      windowTokenLimit: limitCheck.windowTokenLimit,
+      limitRequestStatus: limitCheck.limitRequestStatus,
+      requiresAdminAssignment: Boolean(limitCheck.requiresAdminAssignment),
+      isWindowLimitReached: Boolean(limitCheck.isWindowLimitReached),
+      windowId: limitCheck.windowId,
+    });
+  }
+
   const doc = await Document.findOne({ _id: req.params.id, userId: req.userId }).catch(() => null);
   if (!doc) return res.status(404).json({ error: "Document not found" });
 
   try {
+    let answer = null;
     const orcReady = await orcService.isAvailable();
     if (orcReady) {
-      const answer = await orcService.askAgent({ document: doc, question });
-      return res.json(answer);
+      answer = await orcService.askAgent({ document: doc, question: q });
     } else if (gemini.isConfigured()) {
-      const answer = await gemini.askAgent({ document: doc, question });
-      return res.json(answer);
+      answer = await gemini.askAgent({ document: doc, question: q });
+    } else {
+      answer = localAskAgent(doc, q);
     }
-    return res.json(localAskAgent(doc, question));
+
+    // 2. Record Token Usage
+    const tokenRecord = await recordTokenUsage({
+      userId: req.userId,
+      windowId: limitCheck.windowId,
+      promptText: q,
+      replyText: answer?.text || "",
+      explicitUsage: answer?.tokenUsage,
+    });
+
+    answer.tokenUsage = tokenRecord;
+    return res.json(answer);
   } catch (err) {
     console.error("Agent question failed, falling back to local engine:", err.message);
-    res.json(localAskAgent(doc, question));
+    const fallbackAnswer = localAskAgent(doc, q);
+    const tokenRecord = await recordTokenUsage({
+      userId: req.userId,
+      windowId: limitCheck.windowId,
+      promptText: q,
+      replyText: fallbackAnswer?.text || "",
+    });
+    fallbackAnswer.tokenUsage = tokenRecord;
+    res.json(fallbackAnswer);
   }
 });
 

@@ -31,7 +31,16 @@ function isValidEmail(email) {
 }
 
 function serializeUser(user) {
-  return { id: user._id.toString(), email: user.email, name: user.name };
+  return {
+    id: user._id.toString(),
+    email: user.email,
+    name: user.name,
+    role: user.role || "user",
+    totalTokensUsed: user.totalTokensUsed || 0,
+    totalTokenLimit: user.totalTokenLimit ?? 550000,
+    limitRequestStatus: user.limitRequestStatus || "none",
+    limitRequestedAt: user.limitRequestedAt || null,
+  };
 }
 
 router.post("/signup", async (req, res) => {

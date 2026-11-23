@@ -16,7 +16,7 @@ export function createOjasAssistantAdapter(
   const endpoint = customEndpoint || `${BASE_URL}/documents/chat`;
 
   return {
-    async sendMessage(message: string, history: OjasChatMessage[]) {
+    async sendMessage(message: string, history: OjasChatMessage[], windowId?: string) {
       const token = getToken();
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -32,6 +32,7 @@ export function createOjasAssistantAdapter(
           body: JSON.stringify({
             message,
             question: message,
+            windowId,
             history: history.map(({ role, content }) => ({ role, content })),
           }),
         });
@@ -40,6 +41,27 @@ export function createOjasAssistantAdapter(
           return {
             reply: 'Your session has expired. Please log in again to access document intelligence.',
             citations: [],
+          };
+        }
+
+        if (res.status === 403) {
+          const errData = await res.json().catch(() => null);
+          return {
+            reply: errData?.message || errData?.reply || 'Token limit reached.',
+            citations: [],
+            tokenUsage: {
+              windowTokensUsed: errData?.windowTokensUsed ?? 0,
+              windowTokenLimit: errData?.windowTokenLimit ?? 100000,
+              totalTokensUsed: errData?.totalTokensUsed ?? 0,
+              totalTokenLimit: errData?.totalTokenLimit ?? 550000,
+              limitRequestStatus: errData?.limitRequestStatus || 'pending',
+              requiresAdminAssignment: Boolean(errData?.requiresAdminAssignment),
+              isWindowLimitReached: Boolean(errData?.isWindowLimitReached),
+              windowId: errData?.windowId || windowId,
+            },
+            error: errData?.error,
+            requiresAdminAssignment: Boolean(errData?.requiresAdminAssignment),
+            isWindowLimitReached: Boolean(errData?.isWindowLimitReached),
           };
         }
 
@@ -58,6 +80,7 @@ export function createOjasAssistantAdapter(
             data.answer ??
             'I analyzed your document query but found no conclusive details.',
           citations: data.citations || (data.citation ? [data.citation] : []),
+          tokenUsage: data.tokenUsage,
         };
       } catch (err: any) {
         console.warn('Backend assistant unreachable, using smart fallback:', err?.message);
@@ -82,6 +105,31 @@ export function createOjasAssistantAdapter(
           citations: [],
         };
       }
+    },
+
+    async getTokenStatus(windowId?: string) {
+      const token = getToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const url = `${BASE_URL}/documents/token-status${windowId ? `?windowId=${encodeURIComponent(windowId)}` : ''}`;
+      const res = await fetch(url, { headers });
+      if (!res.ok) throw new Error(`Failed to fetch token status (${res.status})`);
+      return await res.json();
+    },
+
+    async requestAdminLimit(note?: string) {
+      const token = getToken();
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${BASE_URL}/documents/request-limit`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ note }),
+      });
+      if (!res.ok) throw new Error(`Failed to request limit from admin (${res.status})`);
+      return await res.json();
     },
 
     async startVoiceListening() {
