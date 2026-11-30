@@ -63,7 +63,9 @@ ORC/data/uploads/*
 backend/uploads/*
 !backend/uploads/.gitkeep
 
-# Graphify (regenerable knowledge-graph build output + local venv)
+# Cloudflared and local tools
+tools/
+*.exe
 graphify-out/
 .graphify-venv/
 .graphify/
