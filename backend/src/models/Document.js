@@ -54,4 +54,11 @@ const documentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// High-performance compound indexes for O(1)/O(log N) indexed queries
+documentSchema.index({ userId: 1, createdAt: -1 });
+documentSchema.index({ userId: 1, _id: 1 });
+documentSchema.index({ userId: 1, status: 1 });
+documentSchema.index({ userId: 1, deadline: 1 });
+documentSchema.index({ orcDocumentId: 1 });
+
 module.exports = mongoose.model("Document", documentSchema);

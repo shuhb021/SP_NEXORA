@@ -79,6 +79,7 @@ class GroundedAnswer(BaseModel):
 class ChatQueryRequest(BaseModel):
     question: str
     document_id: Optional[str] = None  # None searches all active documents
+    allowed_document_ids: Optional[List[str]] = None  # Strict tenant isolation
     agent_mode: Optional[Literal["auto", "explainer", "requirements", "action_plan"]] = "auto"
     window_id: Optional[str] = None
 

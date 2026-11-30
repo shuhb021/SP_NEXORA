@@ -5,7 +5,7 @@ interface WelcomeSectionProps {
 }
 
 export const WelcomeSection: React.FC<WelcomeSectionProps> = ({
-  firstName = 'Shubh',
+  firstName = 'User',
 }) => (
   <section className="space-y-1">
     <div className="flex items-center gap-2">

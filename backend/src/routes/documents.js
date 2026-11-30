@@ -100,12 +100,12 @@ async function runExtraction(doc, filePath, mimeType, originalname) {
 router.use(requireAuth);
 
 router.get("/", async (req, res) => {
-  const docs = await Document.find({ userId: req.userId }).sort({ createdAt: -1 });
+  const docs = await Document.find({ userId: req.userId }).sort({ createdAt: -1 }).lean();
   res.json(docs.map(serializeDocument));
 });
 
 router.get("/:id", async (req, res) => {
-  const doc = await Document.findOne({ _id: req.params.id, userId: req.userId }).catch(() => null);
+  const doc = await Document.findOne({ _id: req.params.id, userId: req.userId }).lean().catch(() => null);
   if (!doc) return res.status(404).json({ error: "Document not found" });
   res.json(serializeDocument(doc));
 });
@@ -294,8 +294,13 @@ router.post("/chat", async (req, res) => {
 
     const orcReady = await orcService.isAvailable();
     let answer = null;
+    const userAllowedDocIds = docs.map((d) => d.orcDocumentId).filter(Boolean);
     if (orcReady) {
-      answer = await orcService.askAgent({ document: targetDoc, question: q });
+      answer = await orcService.askAgent({
+        document: targetDoc,
+        question: q,
+        allowedDocumentIds: targetDoc?.orcDocumentId ? [targetDoc.orcDocumentId] : userAllowedDocIds,
+      });
     } else if (gemini.isConfigured()) {
       answer = await gemini.askAgent({ document: targetDoc, question: q });
     } else {
@@ -369,7 +374,11 @@ router.post("/:id/ask", async (req, res) => {
     let answer = null;
     const orcReady = await orcService.isAvailable();
     if (orcReady) {
-      answer = await orcService.askAgent({ document: doc, question: q });
+      answer = await orcService.askAgent({
+        document: doc,
+        question: q,
+        allowedDocumentIds: doc.orcDocumentId ? [doc.orcDocumentId] : [],
+      });
     } else if (gemini.isConfigured()) {
       answer = await gemini.askAgent({ document: doc, question: q });
     } else {

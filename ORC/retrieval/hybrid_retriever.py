@@ -15,20 +15,33 @@ class HybridRetriever:
         self.rrf_k = rrf_k
         self.last_diagnostics: List[Dict[str, Any]] = []
 
-    def retrieve(
+    def retrieve_hybrid(
         self,
         query: str,
         top_k: int = 8,
         document_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        results = self.retrieve(query, top_k=top_k, document_id=document_id)
+        return [{"clause_number": c.clause_number, "text": c.text, "score": s, "page_number": c.page_number} for c, s in results]
+
+    def retrieve(
+        self,
+        query: str,
+        top_k: int = 8,
+        document_id: Optional[str] = None,
+        allowed_document_ids: Optional[List[str]] = None
     ) -> List[Tuple[ClauseModel, float]]:
-        results, _ = self.retrieve_with_diagnostics(query, top_k=top_k, document_id=document_id)
+        results, _ = self.retrieve_with_diagnostics(
+            query, top_k=top_k, document_id=document_id, allowed_document_ids=allowed_document_ids
+        )
         return results
 
     def retrieve_with_diagnostics(
         self,
         query: str,
         top_k: int = 8,
-        document_id: Optional[str] = None
+        document_id: Optional[str] = None,
+        allowed_document_ids: Optional[List[str]] = None
     ) -> Tuple[List[Tuple[ClauseModel, float]], List[Dict[str, Any]]]:
         # 1. Expand candidate pool to prevent early truncation
         pool_size = max(50, top_k * 6)
@@ -42,9 +55,16 @@ class HybridRetriever:
         dense_scores_map: Dict[str, float] = {}
         bm25_scores_map: Dict[str, float] = {}
 
+        def is_doc_allowed(cid_doc: str) -> bool:
+            if document_id and cid_doc != document_id:
+                return False
+            if allowed_document_ids is not None and cid_doc not in allowed_document_ids:
+                return False
+            return True
+
         # 2. Accumulate dense rankings
         for rank, (clause, score) in enumerate(dense_results):
-            if document_id and clause.document_id != document_id:
+            if not is_doc_allowed(clause.document_id):
                 continue
             cid = clause.id
             clause_map[cid] = clause
@@ -54,7 +74,7 @@ class HybridRetriever:
 
         # 3. Accumulate BM25 rankings
         for rank, (clause, score) in enumerate(bm25_results):
-            if document_id and clause.document_id != document_id:
+            if not is_doc_allowed(clause.document_id):
                 continue
             cid = clause.id
             clause_map[cid] = clause

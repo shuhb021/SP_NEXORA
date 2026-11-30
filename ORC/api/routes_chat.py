@@ -35,8 +35,13 @@ async def ask_question(request: ChatQueryRequest):
             doc_title = doc.get("title", doc_title)
             std_num = doc.get("standard_number")
 
-    # 1. Retrieve relevant clauses
-    retrieved_clauses = hybrid_retriever.retrieve(query, top_k=5, document_id=request.document_id)
+    # 1. Retrieve relevant clauses with strict tenant isolation
+    retrieved_clauses = hybrid_retriever.retrieve(
+        query,
+        top_k=5,
+        document_id=request.document_id,
+        allowed_document_ids=request.allowed_document_ids
+    )
 
     # 2. Generate Evidence Citations
     citations = citation_engine.generate_citations(

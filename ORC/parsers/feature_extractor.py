@@ -109,3 +109,8 @@ class FeatureExtractor:
                 feat_counter += 1
 
         return features
+
+def _extract_dates(text: str) -> List[str]:
+    """Utility helper for extracting statutory date patterns from text."""
+    fe = FeatureExtractor()
+    return [m.group(1).strip() for m in fe.date_pattern.finditer(text)]

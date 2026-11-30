@@ -5,7 +5,6 @@ const crypto = require("node:crypto");
 const User = require("../models/User");
 const { requireAuth } = require("../middleware/auth");
 const { authLimiter } = require("../middleware/rateLimit");
-const { seedSampleDocuments } = require("../services/sampleDocuments");
 const email = require("../services/email");
 
 const router = express.Router();
@@ -59,8 +58,6 @@ router.post("/signup", async (req, res) => {
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await User.create({ email: email.toLowerCase(), passwordHash, name: name ?? null });
-
-  await seedSampleDocuments(user._id);
 
   const token = signToken(user._id.toString());
   res.status(201).json({ token, user: serializeUser(user) });

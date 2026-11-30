@@ -84,7 +84,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const userName =
     propUserName ||
     user?.name ||
-    (user?.email ? user.email.split('@')[0] : 'Shubh Shrivastava');
+    (user?.email ? user.email.split('@')[0] : 'User');
 
   const adapter = useMemo(
     () => assistantAdapter ?? createOjasAssistantAdapter(),

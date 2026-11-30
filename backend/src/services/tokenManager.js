@@ -11,10 +11,15 @@ const USER_TOTAL_TOKEN_LIMIT = 550000;  // 550K token limit per user ID across a
 function estimateTokens(text) {
   if (!text || typeof text !== "string") return 0;
   const trimmed = text.trim();
-  if (!trimmed) return 0;
-  // Regex splits words, punctuation, and numbers accurately
+  const len = trimmed.length;
+  if (len === 0) return 0;
+  // For large texts (>2000 chars), fast length estimation avoids allocating 100K+ array items in V8 RAM
+  if (len > 2000) {
+    return Math.ceil(len / 4);
+  }
+  // Regex splits words, punctuation, and numbers accurately for smaller prompts
   const matches = trimmed.match(/[\w]+|[^\s\w]/g);
-  return matches ? matches.length : Math.ceil(trimmed.length / 4);
+  return matches ? matches.length : Math.ceil(len / 4);
 }
 
 /**

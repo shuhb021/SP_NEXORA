@@ -64,3 +64,8 @@ class TextCleaner:
             cleaned_lines.append(line)
 
         return "\n".join(cleaned_lines).strip()
+
+def clean_extracted_text(text: str) -> str:
+    """Convenience function for cleaning raw extracted document text."""
+    cleaner = TextCleaner()
+    return cleaner.clean_text(text)

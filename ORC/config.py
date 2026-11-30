@@ -12,7 +12,7 @@ class Settings(BaseModel):
     APP_NAME: str = "NEXAURA ORC - Document Intelligence & Voice Agent"
     APP_VERSION: str = "1.0.0"
     HOST: str = os.getenv("ORC_HOST", "127.0.0.1")
-    PORT: int = int(os.getenv("ORC_PORT", "8000"))
+    PORT: int = int(os.getenv("ORC_PORT", "8001"))
     DEBUG: bool = os.getenv("ORC_DEBUG", "True").lower() == "true"
 
     # Storage paths

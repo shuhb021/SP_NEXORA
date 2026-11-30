@@ -75,13 +75,15 @@ async def upload_document(
     if classification.doc_type in ["scanned", "mixed"]:
         import fitz
         pdf_doc = fitz.open(str(file_path))
-        for page_data in doc_data["pages"]:
-            if len(page_data["raw_text"].strip()) < 30:
-                p_idx = page_data["page_number"] - 1
-                ocr_text = ocr_engine.ocr_page_pixmap(pdf_doc[p_idx])
-                if ocr_text:
-                    page_data["raw_text"] = ocr_text
-        pdf_doc.close()
+        try:
+            for page_data in doc_data["pages"]:
+                if len(page_data["raw_text"].strip()) < 30:
+                    p_idx = page_data["page_number"] - 1
+                    ocr_text = ocr_engine.ocr_page_pixmap(pdf_doc[p_idx])
+                    if ocr_text:
+                        page_data["raw_text"] = ocr_text
+        finally:
+            pdf_doc.close()
 
     # 5. Parse clauses and subclauses
     title = doc_data.get("title") or filename

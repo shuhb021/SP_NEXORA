@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const ORC_BASE_URL = process.env.ORC_BASE_URL || "http://127.0.0.1:8000";
+const ORC_BASE_URL = process.env.ORC_BASE_URL || "http://127.0.0.1:8001";
 
 async function isAvailable() {
   try {
@@ -103,7 +103,7 @@ async function extractDocument({ filePath, originalname }) {
   };
 }
 
-async function askAgent({ document, question }) {
+async function askAgent({ document, question, allowedDocumentIds }) {
   // If this document doesn't have an orcDocumentId yet, auto-index it now
   if (!document.orcDocumentId && document.filePath && fs.existsSync(document.filePath)) {
     try {
@@ -122,9 +122,20 @@ async function askAgent({ document, question }) {
     }
   }
 
+  // Strict multi-tenant isolation: only search documents belonging to this user
+  let allowed = null;
+  if (Array.isArray(allowedDocumentIds)) {
+    allowed = allowedDocumentIds;
+  } else if (document?.orcDocumentId) {
+    allowed = [document.orcDocumentId];
+  } else {
+    allowed = [];
+  }
+
   const payload = {
     question,
     document_id: document.orcDocumentId || null,
+    allowed_document_ids: allowed,
     agent_mode: "auto",
   };
 

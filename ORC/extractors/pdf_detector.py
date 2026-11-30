@@ -38,38 +38,38 @@ class PDFDetector:
                 notes=f"Failed to open PDF: {str(e)}"
             )
 
-        total_pages = len(doc)
-        if total_pages == 0:
+        try:
+            total_pages = len(doc)
+            if total_pages == 0:
+                return PDFClassificationResult(
+                    doc_type="invalid",
+                    total_pages=0,
+                    text_pages=0,
+                    scanned_pages=0,
+                    avg_char_density=0.0,
+                    confidence=0.0,
+                    notes="Document has 0 pages"
+                )
+
+            text_pages = 0
+            scanned_pages = 0
+            total_chars = 0
+
+            for page in doc:
+                text = page.get_text("text").strip()
+                char_count = len(text)
+                total_chars += char_count
+
+                # Also check if page has images
+                image_list = page.get_images(full=True)
+
+                if char_count >= self.min_char_threshold:
+                    text_pages += 1
+                else:
+                    # Page has very little text. If images present or char count low, marked scanned.
+                    scanned_pages += 1
+        finally:
             doc.close()
-            return PDFClassificationResult(
-                doc_type="invalid",
-                total_pages=0,
-                text_pages=0,
-                scanned_pages=0,
-                avg_char_density=0.0,
-                confidence=0.0,
-                notes="Document has 0 pages"
-            )
-
-        text_pages = 0
-        scanned_pages = 0
-        total_chars = 0
-
-        for page in doc:
-            text = page.get_text("text").strip()
-            char_count = len(text)
-            total_chars += char_count
-
-            # Also check if page has images
-            image_list = page.get_images(full=True)
-
-            if char_count >= self.min_char_threshold:
-                text_pages += 1
-            else:
-                # Page has very little text. If images present or char count low, marked scanned.
-                scanned_pages += 1
-
-        doc.close()
 
         avg_char_density = total_chars / total_pages if total_pages > 0 else 0.0
 

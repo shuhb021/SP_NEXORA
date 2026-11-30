@@ -45,7 +45,7 @@ console.log("\x1b[1m\x1b[34m====================================================
 console.log("\x1b[1m\x1b[34m    🚀 STARTING ALL SERVICES & DATABASE CONNECTION  \x1b[0m");
 console.log("\x1b[1m\x1b[34m====================================================\x1b[0m\n");
 console.log(`  🗄️  Database (MongoDB): mongodb://${DB_HOST}:${DB_PORT} [Port: \x1b[1m\x1b[33m${DB_PORT}\x1b[0m]`);
-console.log("  🌐 ORC Engine:        http://127.0.0.1:8000");
+console.log("  🌐 ORC Engine:        http://127.0.0.1:8001");
 console.log("  🌐 Backend API:        http://localhost:4000");
 console.log("  🌐 Frontend Web:       http://localhost:5173\n");
 console.log("💡 Press \x1b[1mCtrl+C\x1b[0m to stop all services together.\n");

@@ -23,7 +23,22 @@ class CitationEngine:
         citations = []
         seen = set()
 
-        for clause, score in retrieved_clauses:
+        for item in retrieved_clauses:
+            if isinstance(item, tuple):
+                clause, score = item
+            elif isinstance(item, dict):
+                clause = ClauseModel(
+                    id=item.get("id", "c1"),
+                    document_id=item.get("document_id", "doc1"),
+                    clause_number=item.get("clause_number", "1.0"),
+                    text=item.get("text", ""),
+                    page_number=item.get("page_number", 1)
+                )
+                score = item.get("score", 1.0)
+            else:
+                clause = item
+                score = 1.0
+
             cid = f"{clause.document_id}_{clause.clause_number}_{clause.page_number}"
             if cid in seen:
                 continue

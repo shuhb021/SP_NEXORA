@@ -17,4 +17,6 @@ const userSchema = new mongoose.Schema({
   limitRequestNote: { type: String, default: null },
 }, { timestamps: true });
 
+userSchema.index({ limitRequestStatus: 1, totalTokensUsed: -1 });
+
 module.exports = mongoose.model("User", userSchema);

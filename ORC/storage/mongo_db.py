@@ -72,15 +72,15 @@ class MongoDBStorage:
 
     def save_clauses(self, document_id: str, clauses: List[ClauseModel]):
         clause_dicts = [c.model_dump() for c in clauses]
-        self._memory_clauses[document_id] = clause_dicts
-
         if self.is_connected() and self.db is not None:
             try:
                 self.db["clauses"].delete_many({"document_id": document_id})
                 if clause_dicts:
                     self.db["clauses"].insert_many(clause_dicts)
+                return
             except Exception:
                 pass
+        self._memory_clauses[document_id] = clause_dicts
 
     def get_clauses(self, document_id: str) -> List[Dict[str, Any]]:
         if self.is_connected() and self.db is not None:
@@ -95,15 +95,15 @@ class MongoDBStorage:
 
     def save_features(self, document_id: str, features: List[FeatureModel]):
         feature_dicts = [f.model_dump() for f in features]
-        self._memory_features[document_id] = feature_dicts
-
         if self.is_connected() and self.db is not None:
             try:
                 self.db["features"].delete_many({"document_id": document_id})
                 if feature_dicts:
                     self.db["features"].insert_many(feature_dicts)
+                return
             except Exception:
                 pass
+        self._memory_features[document_id] = feature_dicts
 
     def get_features(self, document_id: str) -> List[Dict[str, Any]]:
         if self.is_connected() and self.db is not None:

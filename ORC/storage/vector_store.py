@@ -18,6 +18,7 @@ class VectorStore:
     def __init__(self, model_name: str = MODEL_NAME):
         self.clauses: List[ClauseModel] = []
         self.embeddings: np.ndarray | None = None
+        self._cache: Dict[str, np.ndarray] = {}
         self.model_name = model_name
         self.index_version = self.INDEX_VERSION
         self._embedder: TextEmbedding | None = None
@@ -61,6 +62,9 @@ class VectorStore:
             vec /= norm
         return vec
 
+    def _generate_embedding(self, text: str) -> np.ndarray:
+        return self._embed_text(text)
+
     def _embed_batch(self, texts: List[str], batch_size: int = 32) -> np.ndarray:
         """
         Batch-embeds texts using all-MiniLM-L6-v2 with L2 normalization.
@@ -84,8 +88,16 @@ class VectorStore:
             self.embeddings = None
             return
 
-        texts = [f"Clause {c.clause_number}: {c.title or ''} - {c.text}" for c in clauses]
-        self.embeddings = self._embed_batch(texts)
+        # Cache-accelerated embedding: only embed clauses that aren't already cached
+        missing_clauses = [c for c in clauses if c.id not in self._cache]
+        if missing_clauses:
+            missing_texts = [f"Clause {c.clause_number}: {c.title or ''} - {c.text}" for c in missing_clauses]
+            new_embeddings = self._embed_batch(missing_texts)
+            for c, emb in zip(missing_clauses, new_embeddings):
+                self._cache[c.id] = emb
+
+        # Assemble final matrix from memory cache (O(1) assembly, zero duplicate inference)
+        self.embeddings = np.array([self._cache[c.id] for c in clauses], dtype=np.float32)
 
     def search(self, query: str, top_k: int = 10) -> List[Tuple[ClauseModel, float]]:
         if self.embeddings is None or not self.clauses:
