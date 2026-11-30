@@ -66,6 +66,7 @@ backend/uploads/*
 # Cloudflared and local tools
 tools/
 *.exe
+run-tunnel.bat
 graphify-out/
 .graphify-venv/
 .graphify/
