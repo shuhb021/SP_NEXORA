@@ -1,0 +1,11 @@
+{
+  "buildCommand": "npm run build --prefix frontend/website",
+  "outputDirectory": "frontend/website/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
