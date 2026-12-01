@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm install --prefix frontend/website",
   "buildCommand": "npm run build --prefix frontend/website",
   "outputDirectory": "frontend/website/dist",
   "framework": "vite",
